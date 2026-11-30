@@ -84,7 +84,7 @@
 }
 
 .profile-password-card .password-input-wrapper {
-  width: calc(100% - 36px);
+  width: 100%;
   align-items: center;
 }
 
@@ -116,7 +116,7 @@
 .profile-password-card .profile-input-warning {
   position: absolute;
   top: 50%;
-  right: -36px;
+  right: 0;
   display: none;
   width: 24px;
   height: 24px;
@@ -124,8 +124,17 @@
   pointer-events: none;
 }
 
+.profile-password-card .profile-dialog-input.is-invalid {
+  width: calc(100% - 36px);
+  border: 1px solid #d05755;
+}
+
 .profile-password-card .profile-dialog-input.is-invalid + .profile-input-warning {
   display: block;
+}
+
+.profile-password-card .profile-dialog-input.is-invalid ~ .profile-password-toggle {
+  right: 50px;
 }
 
 .profile-password-card .profile-field-error {
