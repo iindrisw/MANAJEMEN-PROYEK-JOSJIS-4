@@ -1,4 +1,13 @@
-import { API_BASE_URL } from "./api.js";
+import {
+  API_BASE_URL,
+  isNetworkConnectionError,
+  GOOGLE_AUTH_CONNECTION_ERROR_MESSAGE,
+  NETWORK_CONNECTION_ERROR_MESSAGE,
+} from "./api.js";
+import {
+  bindOfflinePage,
+  showGoogleAuthError,
+} from "./status.js";
 import {
   blockUnsupportedCharacters,
   containsUnsupportedCharacter,
@@ -11,22 +20,6 @@ const GOOGLE_CLIENT_ID =
   "105928934373-ai6hsqd7o7h985it0v6ngja0f62qs1aa.apps.googleusercontent.com";
 
 const GMAIL_REGEX = /^[a-z0-9._%+-]+@gmail\.com$/;
-
-const NETWORK_CONNECTION_ERROR_MESSAGE =
-  "Gagal terhubung dengan Google, silahkan coba beberapa saat lagi.";
-
-function isNetworkConnectionError(error) {
-  if (error instanceof TypeError) {
-    return true;
-  }
-  const message = String(error?.message || "").toLowerCase();
-  return (
-    message.includes("network") ||
-    message.includes("failed to fetch") ||
-    message.includes("load failed") ||
-    message.includes("connection")
-  );
-}
 
 function renderCustomGoogleRegisterButton(container, onTriggerPrompt) {
   container.replaceChildren();
@@ -106,20 +99,18 @@ async function handleGoogleRegisterCredential(googleResponse) {
     window.location.assign("index.html");
   } catch (error) {
     console.error("Daftar dengan Google gagal:", error);
-    const notification = document.querySelector("#google-auth-error");
-    if (!(notification instanceof HTMLElement)) {
-      console.error("Notifikasi gagal Google tidak ditemukan.");
-      return;
-    }
-
-    notification.textContent = isNetworkConnectionError(error)
-      ? NETWORK_CONNECTION_ERROR_MESSAGE
-      : error.message || "Gagal mendaftar via Google.";
-    notification.hidden = false;
+    showGoogleAuthError(
+      navigator.onLine
+        ? GOOGLE_AUTH_CONNECTION_ERROR_MESSAGE
+        : NETWORK_CONNECTION_ERROR_MESSAGE
+    );
   }
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+  const setOffline = bindOfflinePage(
+    document.querySelector("#auth-offline-message")
+  );
   const form = document.querySelector("#registerForm");
   const inputName = document.querySelector("#registerNama");
   const inputEmail = document.querySelector("#registerEmail");
@@ -285,10 +276,14 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     } catch (error) {
       console.error("Gagal menghubungi server:", error);
-      const message = isNetworkConnectionError(error)
-        ? NETWORK_CONNECTION_ERROR_MESSAGE
-        : error?.message || "Gagal melakukan pendaftaran ke server.";
-      setError(inputConfirmation, message);
+      if (isNetworkConnectionError(error)) {
+        setOffline(true);
+      } else {
+        setError(
+          inputConfirmation,
+          error?.message || "Gagal melakukan pendaftaran ke server."
+        );
+      }
       isValid = false;
     }
 
@@ -321,12 +316,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const handleGoogleClick = () => {
       if (!ensureGoogleInit()) {
-        const notification = document.querySelector("#google-auth-error");
-        if (notification instanceof HTMLElement) {
-          notification.textContent =
-            "Layanan Google belum siap. Silakan coba beberapa saat lagi.";
-          notification.hidden = false;
-        }
+        showGoogleAuthError(
+          navigator.onLine
+            ? GOOGLE_AUTH_CONNECTION_ERROR_MESSAGE
+            : NETWORK_CONNECTION_ERROR_MESSAGE
+        );
         return;
       }
 

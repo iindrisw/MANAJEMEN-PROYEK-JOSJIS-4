@@ -5,29 +5,33 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Racik Rasa - Masuk Akun</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="stylesheet" href="css/login.css?v=20261123-3">
+  <link rel="stylesheet" href="css/login.css?v=20261130-3">
+  <link rel="stylesheet" href="css/status.css?v=20261130-1">
 </head>
-<body>
+<body class="login-page">
   <a class="auth-back" href="index.html" aria-label="Kembali ke halaman utama" title="Kembali ke halaman utama">
     <img src="assets/figma/detail-back.png" alt="">
   </a>
 
-  <div class="login-container">
+  <div class="login-container auth-container">
     
     <!-- Brand Logo -->
     <div class="brand-logo-wrapper">
       <img src="assets/logo-racik-rasa.png" alt="Racik Rasa Logo" class="brand-logo-img">
     </div>
 
-    <h1 class="login-title">MASUK</h1>
+    <h1 class="login-title auth-title">MASUK</h1>
+    <p class="auth-offline-message" id="auth-offline-message" hidden>
+      Tidak ada koneksi internet. Coba lagi saat terhubung.
+    </p>
 
     <form id="loginForm" class="login-form" novalidate>
       
-      <!-- Nama / Identifier -->
+      <!-- Email -->
       <div class="form-group">
-        <label for="loginNama">NAMA</label>
+        <label for="loginNama">EMAIL</label>
         <div class="input-wrapper">
-          <input type="text" id="loginNama" autocomplete="username" />
+          <input type="email" id="loginNama" autocomplete="email" />
         </div>
         <span class="error-message"></span>
       </div>
@@ -55,7 +59,7 @@
     </div>
 
     <!-- Google Button Container (Digunakan oleh SDK Google untuk merender tombol interaktif) -->
-    <div id="btnGoogleLogin" style="display: flex; justify-content: center; width: 100%; margin-top: 10px;"></div>
+    <div id="btnGoogleLogin" class="google-button-container"></div>
 
     <div class="register-link-wrapper">
       Belum Punya Akun? <a href="register.html" class="register-redirect-link">DAFTAR</a>

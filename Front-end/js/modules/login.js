@@ -1,8 +1,13 @@
 import {
   API_BASE_URL,
   isNetworkConnectionError,
+  GOOGLE_AUTH_CONNECTION_ERROR_MESSAGE,
   NETWORK_CONNECTION_ERROR_MESSAGE,
 } from "./api.js";
+import {
+  bindOfflinePage,
+  showGoogleAuthError,
+} from "./status.js";
 import {
   blockUnsupportedCharacters,
   containsUnsupportedCharacter,
@@ -30,12 +35,12 @@ function renderCustomGoogleButton(container, onTriggerPrompt) {
     "gap: 10px",
     "width: 224px",
     "max-width: 100%",
-    "height: 40px",
-    "padding: 0 16px",
+    "height: clamp(28px, 9.09vw, 40px)",
+    "padding: 0 clamp(11px, 3.64vw, 16px)",
     "color: #1f1f1f",
     "border: 1px solid rgb(37 37 37 / 20%)",
-    "border-radius: 10px",
-    "font-size: clamp(12px, 3.9vw, 14px)",
+    "border-radius: clamp(7px, 2.27vw, 10px)",
+    "font-size: clamp(10px, 3.18vw, 14px)",
     "font-weight: 500",
     "cursor: pointer",
   ].join(";");
@@ -43,6 +48,8 @@ function renderCustomGoogleButton(container, onTriggerPrompt) {
   const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   icon.setAttribute("width", "24");
   icon.setAttribute("height", "24");
+  icon.style.width = "clamp(17px, 5.45vw, 24px)";
+  icon.style.height = "clamp(17px, 5.45vw, 24px)";
   icon.setAttribute("viewBox", "0 0 48 48");
   icon.setAttribute("aria-hidden", "true");
   icon.innerHTML = `
@@ -62,6 +69,9 @@ function renderCustomGoogleButton(container, onTriggerPrompt) {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+  const setOffline = bindOfflinePage(
+    document.querySelector("#auth-offline-message")
+  );
   const form = document.querySelector("#loginForm");
   const inputIdentifier = document.querySelector("#loginNama");
   const inputPassword = document.querySelector("#loginSandi");
@@ -120,7 +130,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // Login Form Manual (Nama/Email + Password)
+  // Login Form Manual (Email + Password)
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
 
@@ -131,15 +141,12 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!identifier) {
       setError(inputIdentifier, "Kolom ini wajib diisi");
       isValid = false;
-    } else if (identifier.includes("@")) {
-      const normalizedIdentifier = identifier.toLowerCase();
-      if (containsUnsupportedEmailCharacter(identifier)) {
-        setError(inputIdentifier, EMAIL_ERROR_MESSAGE);
-        isValid = false;
-      } else if (!GMAIL_REGEX.test(normalizedIdentifier)) {
-        setError(inputIdentifier, "Email harus menggunakan domain @gmail.com");
-        isValid = false;
-      }
+    } else if (containsUnsupportedEmailCharacter(identifier)) {
+      setError(inputIdentifier, EMAIL_ERROR_MESSAGE);
+      isValid = false;
+    } else if (!GMAIL_REGEX.test(identifier.toLowerCase())) {
+      setError(inputIdentifier, "Email harus menggunakan domain @gmail.com");
+      isValid = false;
     }
     if (!password) {
       setError(inputPassword, "Kolom ini wajib diisi");
@@ -185,12 +192,11 @@ document.addEventListener("DOMContentLoaded", () => {
       window.location.assign("index.html");
     } catch (error) {
       console.error("Login gagal:", error);
-      setError(
-        inputPassword,
-        isNetworkConnectionError(error)
-          ? NETWORK_CONNECTION_ERROR_MESSAGE
-          : error.message || "Login gagal. Silakan coba lagi."
-      );
+      if (isNetworkConnectionError(error)) {
+        setOffline(true);
+      } else {
+        setError(inputPassword, error.message || "Login gagal. Silakan coba lagi.");
+      }
     } finally {
       submitButton.disabled = false;
       submitButton.textContent = "MASUK";
@@ -217,12 +223,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const handleGoogleClick = () => {
       if (!ensureGoogleInit()) {
-        const notification = document.querySelector("#google-auth-error");
-        if (notification instanceof HTMLElement) {
-          notification.textContent =
-            "Layanan Google belum siap. Silakan coba beberapa saat lagi.";
-          notification.hidden = false;
-        }
+        showGoogleAuthError(
+          navigator.onLine
+            ? GOOGLE_AUTH_CONNECTION_ERROR_MESSAGE
+            : NETWORK_CONNECTION_ERROR_MESSAGE
+        );
         return;
       }
 
@@ -283,15 +288,10 @@ async function handleGoogleCredentialResponse(googleResponse) {
     window.location.assign("index.html");
   } catch (error) {
     console.error("Login Google gagal:", error);
-    const notification = document.querySelector("#google-auth-error");
-    if (!(notification instanceof HTMLElement)) {
-      console.error("Notifikasi gagal Google tidak ditemukan.");
-      return;
-    }
-
-    notification.textContent = isNetworkConnectionError(error)
-      ? NETWORK_CONNECTION_ERROR_MESSAGE
-      : error.message || "Gagal autentikasi via Google.";
-    notification.hidden = false;
+    showGoogleAuthError(
+      navigator.onLine
+        ? GOOGLE_AUTH_CONNECTION_ERROR_MESSAGE
+        : NETWORK_CONNECTION_ERROR_MESSAGE
+    );
   }
 }

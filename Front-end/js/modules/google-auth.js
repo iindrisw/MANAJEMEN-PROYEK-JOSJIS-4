@@ -1,10 +1,10 @@
 import {
   API_BASE_URL,
+  GOOGLE_AUTH_CONNECTION_ERROR_MESSAGE,
   isNetworkConnectionError,
   NETWORK_CONNECTION_ERROR_MESSAGE,
 } from "./api.js";
 const GOOGLE_CLIENT_ID = "ISI_CLIENT_ID_KAMU.apps.googleusercontent.com";
-const PESAN_GAGAL = "Gagal terhubung dengan Google, silakan coba beberapa saat lagi";
 
 export function initGoogleAuth() {
   const button = document.querySelector(".btn-google-login");
@@ -26,7 +26,7 @@ export function initGoogleAuth() {
   const showError = () => {
     message.textContent = !navigator.onLine
       ? NETWORK_CONNECTION_ERROR_MESSAGE
-      : PESAN_GAGAL;
+      : GOOGLE_AUTH_CONNECTION_ERROR_MESSAGE;
     message.hidden = false;
   };
   const clearError = () => { message.hidden = true; };
@@ -50,7 +50,7 @@ export function initGoogleAuth() {
       console.error("Login Google gagal:", error);
       message.textContent = isNetworkConnectionError(error)
         ? NETWORK_CONNECTION_ERROR_MESSAGE
-        : PESAN_GAGAL;
+        : GOOGLE_AUTH_CONNECTION_ERROR_MESSAGE;
       message.hidden = false;
     }
   }
