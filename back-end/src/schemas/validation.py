@@ -21,8 +21,12 @@ SYNONYM_MAP = {
 RECIPE_FILTER_INGREDIENTS = {
     "egg": ("telur", "telor"),
     "seafood": (
-        "seafood", "ikan", "udang", "ebi", "rebon", "cumi", "sotong",
-        "gurita", "kepiting", "rajungan", "kerang", "tiram", "lobster",
+        "seafood", "ikan", "tongkol", "tuna", "cakalang", "gabus", "nila",
+        "bawal", "lele", "gurame", "gurami", "bandeng", "patin", "salmon",
+        "kembung", "teri", "tenggiri", "kakap", "kerapu", "mujair", "mas",
+        "sarden", "makarel", "pindang", "udang", "ebi", "rebon", "cumi",
+        "sotong", "gurita", "kepiting", "rajungan", "kerang", "tiram",
+        "lobster",
     ),
     "nuts": (
         "kacang", "peanut", "almond", "mede", "mete", "kenari",
