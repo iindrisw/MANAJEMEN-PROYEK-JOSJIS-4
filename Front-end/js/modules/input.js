@@ -2,7 +2,11 @@ import { createRecipeCard, renderPagination } from "./recipe-view.js";
 import { renderRecipeDetail } from "./recipe-detail.js";
 import { initFilters } from "./filters.js";
 import { readViewState, updateViewState } from "./view-state.js";
-import { API_BASE_URL } from "./api.js";
+import {
+  API_BASE_URL,
+  isNetworkConnectionError,
+  NETWORK_CONNECTION_ERROR_MESSAGE,
+} from "./api.js";
 
 const UNSUPPORTED_CHARACTER_PATTERN = /[^\x00-\x7F]/;
 const EMOJI_PATTERN =
@@ -285,6 +289,7 @@ export function initInput() {
   const stepsDialog = document.querySelector("#recipe-steps-screen");
   const copySuccessDialog = document.querySelector("#copy-success-dialog");
   const copySuccessClose = document.querySelector("#copy-success-close");
+  const networkStatus = document.querySelector("#network-status");
   const emptyState = document.querySelector("#empty-state");
   const pagination = document.querySelector(".pagination");
   const ingredientCount = document.querySelector("#ingredient-count");
@@ -329,6 +334,7 @@ export function initInput() {
     !(stepsDialog instanceof HTMLElement) ||
     !(copySuccessDialog instanceof HTMLDialogElement) ||
     !(copySuccessClose instanceof HTMLButtonElement) ||
+    !(networkStatus instanceof HTMLElement) ||
     !(emptyState instanceof HTMLElement) ||
     !(pagination instanceof HTMLElement) ||
     !(ingredientCount instanceof HTMLElement) ||
@@ -490,9 +496,40 @@ export function initInput() {
       return true;
     }
 
-    setDetailFeedback("Tidak ada koneksi internet. Coba lagi saat terhubung.");
+    setDetailFeedback(NETWORK_CONNECTION_ERROR_MESSAGE);
     return false;
   }
+
+  function isHomeListVisible() {
+    return !isSavedViewActive && !recipeContent.hidden && detailScreen.hidden;
+  }
+
+  function showNetworkFeedback() {
+    networkStatus.textContent = NETWORK_CONNECTION_ERROR_MESSAGE;
+    networkStatus.hidden = false;
+    emptyState.hidden = true;
+  }
+
+  function hideNetworkFeedback() {
+    networkStatus.hidden = true;
+    networkStatus.textContent = "";
+  }
+
+  function handleOffline() {
+    if (isHomeListVisible()) {
+      showNetworkFeedback();
+    }
+  }
+
+  function handleOnline() {
+    hideNetworkFeedback();
+    if (isHomeListVisible()) {
+      void loadRecipes(currentSearch, currentPage);
+    }
+  }
+
+  window.addEventListener("offline", handleOffline);
+  window.addEventListener("online", handleOnline);
 
   function closeRecipeDetail() {
     updateViewState({ recipe: null });
@@ -507,6 +544,9 @@ export function initInput() {
     }
     activeRecipe = null;
     activeAvailableIngredients = [];
+    if (!isSavedViewActive && !navigator.onLine) {
+      showNetworkFeedback();
+    }
     if (stepsDialog && !stepsDialog.hidden) {
       stepsDialog.hidden = true;
     }
@@ -552,7 +592,12 @@ export function initInput() {
   });
 
   window.addEventListener("recipe:open-detail-from-saved", (event) => {
-    if (!(event instanceof CustomEvent) || !/^\d+$/.test(String(event.detail))) {
+    if (
+      !(event instanceof CustomEvent) ||
+      !event.detail ||
+      typeof event.detail !== "object" ||
+      !/^\d+$/.test(String(event.detail.id))
+    ) {
       return;
     }
     const savedScreen = document.querySelector("#view-saved");
@@ -560,7 +605,8 @@ export function initInput() {
       savedScreen.hidden = true;
     }
     const card = document.createElement("article");
-    card.dataset.recipeId = String(event.detail);
+    card.dataset.recipeId = String(event.detail.id);
+    card.dataset.recipeTitle = String(event.detail.title || "");
     void openRecipeDetail(card);
   });
 
@@ -573,21 +619,35 @@ export function initInput() {
 
     updateViewState(restore ? { recipe: recipeId } : { recipe: recipeId, screen: null });
 
+    const titleFromCard =
+      card.dataset.recipeTitle ||
+      card.querySelector("h2")?.textContent?.trim() ||
+      "";
     const requestId = ++latestDetailRequestId;
     previousScrollPosition = window.scrollY;
     searchPanel.hidden = true;
     recipeContent.hidden = true;
     detailScreen.hidden = false;
     detailScreen.scrollTop = 0;
-    detailTitle.textContent = "Memuat resep...";
+    detailScreen.classList.remove("is-unavailable");
+    detailScreen.classList.add("is-loading");
+    detailScreen.setAttribute("aria-busy", "true");
+    detailTitle.textContent = titleFromCard || "Memuat resep...";
     activeRecipe = null;
     activeAvailableIngredients = [];
     document.querySelector("#detail-missing-list")?.replaceChildren();
     document.querySelector("#detail-available-list")?.replaceChildren();
-    setDetailFeedback("");
+    setDetailFeedback("Memuat detail resep...");
     window.scrollTo(0, 0);
 
     try {
+      await new Promise((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(resolve));
+      });
+      if (requestId !== latestDetailRequestId || detailScreen.hidden) {
+        return;
+      }
+
       const result = await fetchRecipes(`recipes/${recipeId}`);
       if (requestId !== latestDetailRequestId || detailScreen.hidden) {
         return;
@@ -595,7 +655,7 @@ export function initInput() {
 
       const recipe = result.data;
       if (!recipe || typeof recipe !== "object") {
-        throw new Error("Data detail resep tidak tersedia.");
+        throw new Error("Data detail resep tidak tersedia");
       }
       if (!localStorage.getItem("token")) {
         Object.assign(recipe, applyAnonymousLikeState(recipe));
@@ -609,19 +669,27 @@ export function initInput() {
             ? matchedIngredients
             : getIngredients(currentSearch.query);
         } catch (error) {
-          throw new Error("Data bahan yang cocok pada resep tidak valid.", { cause: error });
+          throw new Error("Kombinasi bahan yang anda masukkan tidak tersedia, mau coba kombinasi bahan lain?", { cause: error });
         }
       }
 
       activeRecipe = recipe;
       activeAvailableIngredients = availableIngredients;
       renderRecipeDetail(recipe, activeAvailableIngredients, restore);
+      detailScreen.classList.remove("is-loading");
+      detailScreen.removeAttribute("aria-busy");
+      setDetailFeedback("");
     } catch (error) {
       if (requestId !== latestDetailRequestId) {
         return;
       }
-      detailTitle.textContent = "Detail resep tidak tersedia";
-      setDetailFeedback(`Gagal memuat detail resep. ${error.message}`);
+      detailScreen.classList.remove("is-loading");
+      detailScreen.removeAttribute("aria-busy");
+      if (!titleFromCard) {
+        detailTitle.textContent = "Detail resep tidak tersedia";
+      }
+      detailScreen.classList.add("is-unavailable");
+      setDetailFeedback("Detail resep tidak tersedia");
     }
   }
 
@@ -785,7 +853,7 @@ export function initInput() {
     currentPage = page;
     recipeGrid.classList.toggle("is-most-liked", !search);
     emptyState.textContent = "Memuat resep...";
-    emptyState.hidden = false;
+    emptyState.hidden = !networkStatus.hidden;
     recipeGrid.replaceChildren();
     recipeGrid.style.opacity = "0";
     pagination.replaceChildren();
@@ -873,7 +941,7 @@ export function initInput() {
       });
       if (visibleRecipes.length === 0) {
         emptyState.textContent = "Data resep tidak tersedia";
-        emptyState.hidden = false;
+        emptyState.hidden = networkStatus.hidden;
         if (search?.type === "ingredients" && page === 1) {
           showValidationDialog(
             "Kombinasi bahan yang anda masukkan tidak tersedia, mau coba kombinasi bahan lain?",
@@ -901,8 +969,12 @@ export function initInput() {
         return;
       }
 
-      emptyState.textContent = "Data Resep tidak tersedia";
-      emptyState.hidden = false;
+      if (isNetworkConnectionError(error)) {
+        showNetworkFeedback();
+      } else {
+        emptyState.textContent = "Data Resep tidak tersedia";
+        emptyState.hidden = false;
+      }
       recipeGrid.style.opacity = "";
       updateRecipeListScrollbar();
     }
@@ -1110,17 +1182,31 @@ export function initInput() {
 
   updateFilterButtonState();
   void loadRecipes(null);
+  if (!navigator.onLine) {
+    handleOffline();
+  }
 
   return {
     /**
-- Pulihkan layar detail / langkah / mode memasak dari URL setelah refresh.
-- Dipanggil main.js PALING AKHIR: halaman simpan atau profil yang dipulihkan
-- lebih dulu tidak boleh menimpa layar detail yang ada di atasnya.
+     * Pulihkan layar detail / langkah / mode memasak dari URL setelah refresh.
+     * Dipanggil main.js paling akhir agar halaman simpan atau profil tidak
+     * menimpa detail resep yang dipulihkan.
      */
     restoreFromUrl() {
       const state = readViewState();
+      const clearRestoringRoute = () => {
+        document.documentElement.classList.remove(
+          "is-restoring-recipe-route",
+          "is-restoring-recipe",
+          "is-restoring-steps",
+          "is-restoring-cooking",
+          "is-restoring-saved",
+          "is-restoring-profile",
+        );
+      };
       if (!state.recipe) {
-        return;
+        clearRestoringRoute();
+        return Promise.resolve();
       }
 
       if (state.view === "saved" && localStorage.getItem("token")) {
@@ -1133,9 +1219,9 @@ export function initInput() {
 
       const recipeCard = document.createElement("article");
       recipeCard.dataset.recipeId = state.recipe;
-      void openRecipeDetail(recipeCard, {
+      return openRecipeDetail(recipeCard, {
         restore: { screen: state.screen, step: state.step },
-      });
+      }).finally(clearRestoringRoute);
     },
   };
 }

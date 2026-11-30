@@ -14,4 +14,4 @@ initUbahKataSandi();
 
 // PALING AKHIR: pulihkan layar detail / langkah / mode memasak dari URL, supaya
 // halaman simpan atau profil yang dipulihkan lebih dulu tidak menimpanya.
-input.restoreFromUrl();
+void input.restoreFromUrl();

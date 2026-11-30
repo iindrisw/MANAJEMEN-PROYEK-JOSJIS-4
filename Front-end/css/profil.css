@@ -17,6 +17,10 @@
   display: none !important;
 }
 
+html.is-restoring-profile .profile-screen {
+  display: flex !important;
+}
+
 .app-shell.is-profile-view > .search-panel {
   display: none;
 }
@@ -92,6 +96,23 @@
   border-radius: 20px;
   background: var(--cream);
   box-shadow: 0 4px 10px rgb(0 0 0 / 25%);
+}
+
+.profile-card.is-unavailable > .user-info-group,
+.profile-card.is-unavailable > .profile-actions {
+  display: none;
+}
+
+.profile-empty-state {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 16px;
+  color: #777777;
+  font-size: 12px;
+  text-align: center;
 }
 
 .user-info-group {
