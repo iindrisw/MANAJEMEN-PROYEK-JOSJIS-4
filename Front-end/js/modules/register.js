@@ -193,8 +193,8 @@ document.addEventListener("DOMContentLoaded", () => {
     submitButton.textContent = "MEMPROSES...";
 
     const nama = inputName.value.trim();
-    const enteredEmail = inputEmail.value.trim();
-    const email = enteredEmail.toLowerCase();
+    const rawEmail = inputEmail.value;
+    const email = rawEmail.toLowerCase();
     const password = inputPassword.value;
     const confirmation = inputConfirmation.value;
     let isValid = true;
@@ -213,11 +213,11 @@ document.addEventListener("DOMContentLoaded", () => {
       isValid = false;
     }
 
-    // 2. Validasi Email (Wajib @gmail.com)
-    if (!email) {
+    // 2. Validasi Email (Tolak spasi & wajib @gmail.com)
+    if (!rawEmail.trim()) {
       setError(inputEmail, "Kolom ini wajib diisi");
       isValid = false;
-    } else if (containsUnsupportedEmailCharacter(enteredEmail)) {
+    } else if (/\s/.test(rawEmail) || containsUnsupportedEmailCharacter(rawEmail)) {
       setError(inputEmail, EMAIL_ERROR_MESSAGE);
       isValid = false;
     } else if (email.length > 100 || !GMAIL_REGEX.test(email)) {
