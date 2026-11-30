@@ -77,10 +77,6 @@ body.is-offline .auth-title {
   margin-bottom: 0;
 }
 
-body.login-page:not(.is-offline) > .auth-back {
-  display: none;
-}
-
 @media (max-width: 480px) {
   body.is-offline .auth-container {
     padding: clamp(25px, 8.18vw, 36px) clamp(22px, 7.27vw, 32px);
