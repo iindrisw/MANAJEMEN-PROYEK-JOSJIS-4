@@ -397,7 +397,7 @@ body {
 }
 
 .btn-google-custom:hover {
-  background-color: #FFFFFF;
+  background-color: #FFFFFF !important;
 }
 
 .btn-google-login:active {
