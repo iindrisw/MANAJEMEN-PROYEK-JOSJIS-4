@@ -1,9 +1,11 @@
 import { readViewState, updateViewState } from "./view-state.js";
 import {
   API_BASE_URL,
-  isNetworkConnectionError,
-  NETWORK_CONNECTION_ERROR_MESSAGE,
 } from "./api.js";
+import {
+  getStatusMessage,
+  NETWORK_CONNECTION_ERROR_MESSAGE,
+} from "./status.js";
 import {
   blockUnsupportedCharacters,
   containsUnsupportedCharacter,
@@ -30,6 +32,7 @@ export function initUbahKataSandi() {
     passwordNextInput,
     passwordConfirmInput,
   ];
+  let isSubmitting = false;
 
   function setFieldError(input, message) {
     if (!(input instanceof HTMLInputElement)) return;
@@ -129,6 +132,31 @@ export function initUbahKataSandi() {
     }
   }
 
+  function syncNetworkAvailability() {
+    const offline = !navigator.onLine;
+    if (passwordDialog instanceof HTMLDialogElement) {
+      passwordDialog.classList.toggle("is-offline", offline);
+    }
+    fields.forEach((input) => {
+      if (input instanceof HTMLInputElement) input.disabled = offline;
+    });
+    document.querySelectorAll("[data-password-target]").forEach((toggle) => {
+      if (toggle instanceof HTMLButtonElement) toggle.disabled = offline;
+    });
+    if (btnConfirmPassword instanceof HTMLButtonElement) {
+      btnConfirmPassword.disabled = offline || isSubmitting;
+    }
+
+    if (offline) {
+      showFormError(NETWORK_CONNECTION_ERROR_MESSAGE);
+    } else if (
+      passwordFormError instanceof HTMLElement &&
+      passwordFormError.textContent === NETWORK_CONNECTION_ERROR_MESSAGE
+    ) {
+      clearFormError();
+    }
+  }
+
   function isWrongCurrentPassword(message) {
     const normalizedMessage = message.toLowerCase();
     return (
@@ -140,6 +168,11 @@ export function initUbahKataSandi() {
 
   async function handlePasswordSubmit(event) {
     event.preventDefault();
+    if (!navigator.onLine) {
+      syncNetworkAvailability();
+      return;
+    }
+
     const token = localStorage.getItem("token");
     if (!token) {
       if (passwordDialog instanceof HTMLDialogElement) passwordDialog.close();
@@ -162,6 +195,7 @@ export function initUbahKataSandi() {
     const confirmPass = passwordConfirmInput.value;
     if (!validatePasswordInputs(currentPass, newPass, confirmPass)) return;
 
+    isSubmitting = true;
     if (btnConfirmPassword instanceof HTMLButtonElement) {
       btnConfirmPassword.disabled = true;
       btnConfirmPassword.textContent = "Menyimpan...";
@@ -202,15 +236,17 @@ export function initUbahKataSandi() {
     } catch (error) {
       console.error("Gagal mengubah kata sandi:", error);
       showFormError(
-        isNetworkConnectionError(error)
-          ? NETWORK_CONNECTION_ERROR_MESSAGE
-          : error.message || "Terjadi kesalahan saat memperbarui kata sandi.",
+        getStatusMessage(
+          error,
+          error.message || "Terjadi kesalahan saat memperbarui kata sandi.",
+        ),
       );
     } finally {
+      isSubmitting = false;
       if (btnConfirmPassword instanceof HTMLButtonElement) {
-        btnConfirmPassword.disabled = false;
         btnConfirmPassword.textContent = "Simpan Kata Sandi";
       }
+      syncNetworkAvailability();
       if (passwordForm instanceof HTMLFormElement) {
         passwordForm.removeAttribute("aria-busy");
       }
@@ -241,8 +277,12 @@ export function initUbahKataSandi() {
         profileTitle.textContent = "UBAH KATA SANDI";
       }
     }
+    syncNetworkAvailability();
     updateViewState({ panel: "password" });
-    if (passwordCurrentInput instanceof HTMLInputElement) {
+    if (
+      passwordCurrentInput instanceof HTMLInputElement &&
+      !passwordCurrentInput.disabled
+    ) {
       passwordCurrentInput.focus();
     }
   }
@@ -255,6 +295,9 @@ export function initUbahKataSandi() {
 
   window.addEventListener("recipe:navigate-home", closePasswordPanel);
   window.addEventListener("recipe:navigate-saved", closePasswordPanel);
+  window.addEventListener("offline", syncNetworkAvailability);
+  window.addEventListener("online", syncNetworkAvailability);
+  syncNetworkAvailability();
 
   btnChangePassword?.addEventListener("click", () => {
     if (!localStorage.getItem("token")) {

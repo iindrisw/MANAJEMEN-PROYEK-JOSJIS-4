@@ -1,11 +1,11 @@
 import {
   API_BASE_URL,
-  isNetworkConnectionError,
   GOOGLE_AUTH_CONNECTION_ERROR_MESSAGE,
-  NETWORK_CONNECTION_ERROR_MESSAGE,
 } from "./api.js";
 import {
   bindOfflinePage,
+  getStatusMessage,
+  setOfflineFromError,
   showGoogleAuthError,
 } from "./status.js";
 import {
@@ -100,9 +100,7 @@ async function handleGoogleRegisterCredential(googleResponse) {
   } catch (error) {
     console.error("Daftar dengan Google gagal:", error);
     showGoogleAuthError(
-      navigator.onLine
-        ? GOOGLE_AUTH_CONNECTION_ERROR_MESSAGE
-        : NETWORK_CONNECTION_ERROR_MESSAGE
+      getStatusMessage(error, GOOGLE_AUTH_CONNECTION_ERROR_MESSAGE),
     );
   }
 }
@@ -276,9 +274,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     } catch (error) {
       console.error("Gagal menghubungi server:", error);
-      if (isNetworkConnectionError(error)) {
-        setOffline(true);
-      } else {
+      if (!setOfflineFromError(error, setOffline)) {
         setError(
           inputConfirmation,
           error?.message || "Gagal melakukan pendaftaran ke server."
@@ -317,9 +313,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const handleGoogleClick = () => {
       if (!ensureGoogleInit()) {
         showGoogleAuthError(
-          navigator.onLine
-            ? GOOGLE_AUTH_CONNECTION_ERROR_MESSAGE
-            : NETWORK_CONNECTION_ERROR_MESSAGE
+          getStatusMessage(null, GOOGLE_AUTH_CONNECTION_ERROR_MESSAGE),
         );
         return;
       }

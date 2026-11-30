@@ -2,11 +2,14 @@ import { createRecipeCard, renderPagination } from "./recipe-view.js";
 import { renderRecipeDetail } from "./recipe-detail.js";
 import { initFilters } from "./filters.js";
 import { readViewState, updateViewState } from "./view-state.js";
+import { API_BASE_URL } from "./api.js";
 import {
-  API_BASE_URL,
-  isNetworkConnectionError,
-  NETWORK_CONNECTION_ERROR_MESSAGE,
-} from "./api.js";
+  bindRecipeOfflineStatus,
+  clearUnavailableStatus,
+  ensureOnline,
+  showListErrorStatus,
+  showUnavailableStatus,
+} from "./status.js";
 
 const UNSUPPORTED_CHARACTER_PATTERN = /[^\x00-\x7F]/;
 const EMOJI_PATTERN =
@@ -378,6 +381,7 @@ export function initInput() {
   let latestRequestId = 0;
   let latestDetailRequestId = 0;
   let activeRecipe = null;
+  let activeRecipeCard = null;
   let activeAvailableIngredients = [];
   let isSavedViewActive = false;
   let previousAdditionalSeparatorCount = 0;
@@ -491,45 +495,21 @@ export function initInput() {
     detailFeedback.hidden = !message;
   }
 
-  function isConnectionAvailable() {
-    if (navigator.onLine) {
-      return true;
-    }
-
-    setDetailFeedback(NETWORK_CONNECTION_ERROR_MESSAGE);
-    return false;
-  }
-
   function isHomeListVisible() {
     return !isSavedViewActive && !recipeContent.hidden && detailScreen.hidden;
   }
 
-  function showNetworkFeedback() {
-    networkStatus.textContent = NETWORK_CONNECTION_ERROR_MESSAGE;
-    networkStatus.hidden = false;
-    emptyState.hidden = true;
-  }
-
-  function hideNetworkFeedback() {
-    networkStatus.hidden = true;
-    networkStatus.textContent = "";
-  }
-
-  function handleOffline() {
-    if (isHomeListVisible()) {
-      showNetworkFeedback();
-    }
-  }
-
-  function handleOnline() {
-    hideNetworkFeedback();
-    if (isHomeListVisible()) {
-      void loadRecipes(currentSearch, currentPage);
-    }
-  }
-
-  window.addEventListener("offline", handleOffline);
-  window.addEventListener("online", handleOnline);
+  const syncRecipeOfflineStatus = bindRecipeOfflineStatus({
+    detailScreen,
+    detailFeedback,
+    networkStatus,
+    emptyState,
+    isHomeListVisible,
+    onHomeOnline: () => void loadRecipes(currentSearch, currentPage),
+    getActiveRecipe: () => activeRecipe,
+    getActiveRecipeCard: () => activeRecipeCard,
+    onRetryDetail: (card) => void openRecipeDetail(card),
+  });
 
   function closeRecipeDetail() {
     updateViewState({ recipe: null });
@@ -542,11 +522,11 @@ export function initInput() {
     if (savedScreen instanceof HTMLElement) {
       savedScreen.hidden = !isSavedViewActive;
     }
+    clearUnavailableStatus(detailScreen, detailFeedback);
     activeRecipe = null;
+    activeRecipeCard = null;
     activeAvailableIngredients = [];
-    if (!isSavedViewActive && !navigator.onLine) {
-      showNetworkFeedback();
-    }
+    syncRecipeOfflineStatus();
     if (stepsDialog && !stepsDialog.hidden) {
       stepsDialog.hidden = true;
     }
@@ -617,6 +597,7 @@ export function initInput() {
       return;
     }
 
+    activeRecipeCard = card;
     updateViewState(restore ? { recipe: recipeId } : { recipe: recipeId, screen: null });
 
     const titleFromCard =
@@ -629,7 +610,7 @@ export function initInput() {
     recipeContent.hidden = true;
     detailScreen.hidden = false;
     detailScreen.scrollTop = 0;
-    detailScreen.classList.remove("is-unavailable");
+    clearUnavailableStatus(detailScreen, detailFeedback);
     detailScreen.classList.add("is-loading");
     detailScreen.setAttribute("aria-busy", "true");
     detailTitle.textContent = titleFromCard || "Memuat resep...";
@@ -688,8 +669,12 @@ export function initInput() {
       if (!titleFromCard) {
         detailTitle.textContent = "Detail resep tidak tersedia";
       }
-      detailScreen.classList.add("is-unavailable");
-      setDetailFeedback("Detail resep tidak tersedia");
+      showUnavailableStatus(
+        detailScreen,
+        detailFeedback,
+        error,
+        "Detail resep tidak tersedia",
+      );
     }
   }
 
@@ -698,7 +683,7 @@ export function initInput() {
     if (!activeRecipe || isLikeSubmitting) {
       return;
     }
-    if (!isConnectionAvailable()) {
+    if (!ensureOnline(detailScreen, detailFeedback)) {
       return;
     }
 
@@ -754,7 +739,7 @@ export function initInput() {
       window.dispatchEvent(new Event("recipe:saved-auth-required"));
       return;
     }
-    if (!isConnectionAvailable()) {
+    if (!ensureOnline(detailScreen, detailFeedback)) {
       return;
     }
 
@@ -969,12 +954,12 @@ export function initInput() {
         return;
       }
 
-      if (isNetworkConnectionError(error)) {
-        showNetworkFeedback();
-      } else {
-        emptyState.textContent = "Data Resep tidak tersedia";
-        emptyState.hidden = false;
-      }
+      showListErrorStatus(
+        networkStatus,
+        emptyState,
+        error,
+        "Data Resep tidak tersedia",
+      );
       recipeGrid.style.opacity = "";
       updateRecipeListScrollbar();
     }
@@ -1182,9 +1167,7 @@ export function initInput() {
 
   updateFilterButtonState();
   void loadRecipes(null);
-  if (!navigator.onLine) {
-    handleOffline();
-  }
+  syncRecipeOfflineStatus();
 
   return {
     /**
