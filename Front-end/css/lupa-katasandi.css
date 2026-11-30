@@ -231,8 +231,7 @@ a {
 }
 
 .reset-field.has-error input {
-  border-color: var(--forgot-coral);
-  background: #ffffff;
+  border: 2px solid var(--forgot-coral);
   box-shadow: 0 0 0 3px rgb(208 87 85 / 15%);
 }
 

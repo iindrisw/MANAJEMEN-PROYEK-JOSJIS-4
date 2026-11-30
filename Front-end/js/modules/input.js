@@ -1166,8 +1166,8 @@ export function initInput() {
   });
 
   updateFilterButtonState();
-  void loadRecipes(null);
   syncRecipeOfflineStatus();
+  void loadRecipes(null);
 
   return {
     /**

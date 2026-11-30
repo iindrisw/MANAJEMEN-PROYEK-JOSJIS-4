@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Racik Rasa - Masuk Akun</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="stylesheet" href="css/login.css?v=20261130-4">
+  <link rel="stylesheet" href="css/login.css?v=20261201-1">
   <link rel="stylesheet" href="css/status.css?v=20261130-2">
 </head>
 <body class="login-page">
@@ -25,13 +25,13 @@
       Tidak ada koneksi internet. Coba lagi saat terhubung.
     </p>
 
-    <form id="loginForm" class="login-form" novalidate>
+    <form id="loginForm" class="login-form" novalidate autocomplete="off">
       
       <!-- Email -->
       <div class="form-group">
         <label for="loginNama">EMAIL</label>
         <div class="input-wrapper">
-          <input type="email" id="loginNama" autocomplete="email" />
+          <input type="email" id="loginNama" autocomplete="off" />
         </div>
         <span class="error-message"></span>
       </div>
@@ -40,7 +40,7 @@
       <div class="form-group">
         <label for="loginSandi">KATA SANDI</label>
         <div class="input-wrapper">
-          <input type="password" id="loginSandi" autocomplete="current-password" />
+          <input type="password" id="loginSandi" autocomplete="off" />
           <button type="button" class="toggle-password" data-target="loginSandi" title="Tampilkan/Sembunyikan Sandi">
             <i class="fa-solid fa-eye"></i>
           </button>

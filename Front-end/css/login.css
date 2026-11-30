@@ -57,10 +57,7 @@ body {
   height: 40px;
 }
 
-.auth-back:focus-visible {
-  outline: 2px solid #2563eb;
-  outline-offset: 3px;
-}
+
 
 .form-group {
   display: flex;
@@ -163,9 +160,28 @@ body {
   color: rgba(208, 87, 85, 0.4);
 }
 
-.form-group.error input {
-  border-color: #D05755;
+.login-container .form-group.error input {
+  border: 2px solid #D05755;
   box-shadow: 0 0 0 3px rgba(208, 87, 85, 0.15);
+}
+
+.login-container .form-group input:-webkit-autofill,
+.login-container .form-group input:-webkit-autofill:hover,
+.login-container .form-group input:-webkit-autofill:focus,
+.login-container .form-group input:-webkit-autofill:active {
+  -webkit-text-fill-color: #333333;
+  -webkit-box-shadow:
+    inset 0 0 0 1000px #FFEEB5,
+    0 4px 10px rgba(0, 0, 0, 0.25) !important;
+}
+
+.login-container .form-group.error input:-webkit-autofill,
+.login-container .form-group.error input:-webkit-autofill:hover,
+.login-container .form-group.error input:-webkit-autofill:focus,
+.login-container .form-group.error input:-webkit-autofill:active {
+  -webkit-box-shadow:
+    inset 0 0 0 1000px #FFEEB5,
+    0 0 0 3px rgba(208, 87, 85, 0.15) !important;
 }
 
 .login-container .form-group.error .input-wrapper::after {
