@@ -378,7 +378,7 @@ body {
 .btn-google-login {
   width: 80px;
   height: 60px;
-  background-color: #ffffff;
+  background-color: #FDF4CB;
   border: 1.5px solid rgba(208, 87, 85, 0.2);
   border-radius: 14px;
   display: flex;
@@ -392,7 +392,7 @@ body {
 }
 
 .btn-google-custom {
-  background-color: #FCEFB4;
+  background-color: #FDF4CB;
   transition: background-color 160ms ease;
 }
 
@@ -416,12 +416,12 @@ body {
   font-size: 12px;
   font-weight: 700;
   color: #D05755;
-  transition: opacity 160ms ease;
+  transition: transform 160ms ease;
 }
 
 .register-link-wrapper:hover,
 .login-link-wrapper:hover {
-  opacity: 0.6;
+  transform: scale(1.15);
 }
 
 .register-redirect-link,
