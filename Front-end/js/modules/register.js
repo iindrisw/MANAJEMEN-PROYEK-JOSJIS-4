@@ -13,7 +13,7 @@ const GOOGLE_CLIENT_ID =
 const GMAIL_REGEX = /^[a-z0-9._%+-]+@gmail\.com$/;
 
 const NETWORK_CONNECTION_ERROR_MESSAGE =
-  "Tidak dapat menghubungi server. Periksa koneksi internet Anda lalu coba lagi.";
+  "Gagal terhubung dengan Google, silahkan coba beberapa saat lagi.";
 
 function isNetworkConnectionError(error) {
   if (error instanceof TypeError) {
@@ -44,6 +44,7 @@ function renderCustomGoogleRegisterButton(container, onTriggerPrompt) {
     "max-width: 100%",
     "height: 40px",
     "padding: 0 16px",
+    "background: #FDF4CB",
     "color: #1f1f1f",
     "border: 1px solid rgb(37 37 37 / 20%)",
     "border-radius: 10px",

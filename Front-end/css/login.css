@@ -375,7 +375,7 @@ body {
 .login-link-wrapper {
   margin-top: 25px;
   text-align: center;
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 700;
   color: #D05755;
   transition: font-size 220ms ease;
@@ -383,7 +383,7 @@ body {
 
 .register-link-wrapper:hover,
 .login-link-wrapper:hover {
-  font-size: 16px;
+  font-size: 14px;
 }
 
 @media (min-width: 1024px) {
