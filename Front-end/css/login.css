@@ -353,6 +353,15 @@ body {
   transition: transform 0.1s ease;
 }
 
+.btn-google-custom {
+  background-color: #FCEFB4;
+  transition: background-color 160ms ease;
+}
+
+.btn-google-custom:hover {
+  background-color: #FFFFFF;
+}
+
 .btn-google-login:active {
   transform: scale(0.95);
 }
@@ -369,6 +378,12 @@ body {
   font-size: 12px;
   font-weight: 700;
   color: #D05755;
+  transition: opacity 160ms ease;
+}
+
+.register-link-wrapper:hover,
+.login-link-wrapper:hover {
+  opacity: 0.6;
 }
 
 @media (min-width: 1024px) {
