@@ -416,12 +416,12 @@ body {
   font-size: 12px;
   font-weight: 700;
   color: #D05755;
-  transition: transform 160ms ease;
+  transition: transform 220ms ease;
 }
 
 .register-link-wrapper:hover,
 .login-link-wrapper:hover {
-  transform: scale(1.15);
+  transform: scale(1.05);
 }
 
 .register-redirect-link,
