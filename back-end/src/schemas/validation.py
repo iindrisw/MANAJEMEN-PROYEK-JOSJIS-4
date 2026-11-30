@@ -137,12 +137,17 @@ def validasi_keyword(q, pesan="Kata kunci tidak boleh kosong."):
 def validasi_register(data):
     data = data or {}
     nama = (data.get("nama") or "").strip()
-    email = (data.get("email") or "").strip().lower()
+    raw_email = data.get("email")
     password = data.get("password") or ""
     if not nama:
         raise AppError("Nama wajib diisi.", 400)
     if len(nama) > 100:
         raise AppError("Nama maksimal 100 karakter.", 400)
+    if not isinstance(raw_email, str) or not raw_email.strip():
+        raise AppError("Email wajib diisi.", 400)
+    if re.search(r"\s", raw_email):
+        raise AppError("Email tidak boleh mengandung spasi.", 400)
+    email = raw_email.lower()
     if not GMAIL_RE.match(email) or len(email) > 100:
         raise AppError("Email harus menggunakan domain @gmail.com.", 400)
     if len(password) < MIN_PASSWORD:
@@ -184,7 +189,13 @@ def validasi_lupa_password(data):
         raise AppError("Kolom ini wajib diisi", 400, code="KOLOM_WAJIB_DIISI")
 
     nama = raw_nama.strip()
-    email = raw_email.strip().lower()
+    if re.search(r"\s", raw_email):
+        raise AppError(
+            "Email tidak boleh mengandung spasi",
+            400,
+            code="EMAIL_TIDAK_VALID",
+        )
+    email = raw_email.lower()
 
     if len(nama) > 64:
         raise AppError("Nama Lengkap maksimal 64 karakter", 400, code="NAMA_TERLALU_PANJANG")
