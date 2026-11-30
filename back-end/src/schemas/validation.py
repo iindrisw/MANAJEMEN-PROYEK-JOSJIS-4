@@ -73,10 +73,10 @@ def _cek_panjang(bahan):
 
 
 def _cek_jumlah_tambahan(segmen_mentah):
-    """Hitung segmen apa adanya (termasuk yang kosong) supaya koma ke-6 langsung ditolak.
+    """Hitung segmen apa adanya (termasuk yang kosong) supaya pemisah ke-6 langsung ditolak.
 
     'a,b,c,d,e'  -> 5 segmen  -> boleh
-    'a,b,c,d,e,' -> 6 segmen  -> ditolak (user menekan koma lagi padahal sudah 5)
+    'a,b,c,d,e,' -> 6 segmen  -> ditolak (user menekan pemisah lagi padahal sudah 5)
     'a,b,'       -> 3 segmen  -> boleh (user masih mengetik bahan berikutnya)
     """
     if len(segmen_mentah) > Settings.MAX_BAHAN_TAMBAHAN:
@@ -89,23 +89,23 @@ def _cek_jumlah_tambahan(segmen_mentah):
 def validasi_pencarian_bahan(q, utama, tambahan):
     """Aturan input pencarian kombinasi.
 
-- Bahan utama WAJIB tepat 1 dan TIDAK BOLEH mengandung koma (koma = mau menambah bahan).
-- Bahan tambahan maksimal Settings.MAX_BAHAN_TAMBAHAN (5); koma ke-6 langsung ditolak.
+- Bahan utama WAJIB tepat 1 dan TIDAK BOLEH mengandung koma atau titik (pemisah bahan).
+- Bahan tambahan maksimal Settings.MAX_BAHAN_TAMBAHAN (5); pemisah ke-6 langsung ditolak.
     Dua cara kirim:
-- `utama=ayam&tambahan=kacang,bawang`  (disarankan; aturan koma di kolom utama berlaku penuh)
-- `q=ayam,kacang,bawang`  (format lama: item pertama = bahan utama)
+- `utama=ayam&tambahan=kacang,bawang` atau `tambahan=kacang.bawang`
+- `q=ayam,kacang,bawang` atau `q=ayam.kacang.bawang` (item pertama = bahan utama)
     Mengembalikan (bahan_utama, [bahan_tambahan]) yang sudah dinormalisasi & tanpa duplikat.
     """
     if utama is not None and utama.strip():
-        if "," in utama:
+        if "," in utama or "." in utama:
             raise AppError(
-                "Bahan utama hanya boleh 1 bahan (tidak boleh pakai koma). "
+                "Bahan utama hanya boleh 1 bahan (tidak boleh pakai koma atau titik). "
                 "Bahan lain masukkan ke kolom bahan tambahan.", 400, code="BAHAN_UTAMA_LEBIH_DARI_SATU",
             )
         bahan_utama = normalisasi_bahan(utama)
-        segmen = (tambahan or "").split(",") if (tambahan or "").strip() else []
+        segmen = re.split(r"[,.]", tambahan) if (tambahan or "").strip() else []
     else:
-        segmen_q = (q or "").split(",") if (q or "").strip() else []
+        segmen_q = re.split(r"[,.]", q) if (q or "").strip() else []
         if not segmen_q or not segmen_q[0].strip():
             raise AppError("Bahan utama tidak boleh kosong!", 400, code="BAHAN_UTAMA_KOSONG")
         bahan_utama = normalisasi_bahan(segmen_q[0])

@@ -133,7 +133,7 @@ const DESKTOP_API_PAGES_PER_DISPLAY_PAGE = 4;
 
 function getIngredients(value) {
   return value
-    .split(/[,;\n]+/)
+    .split(/[,.;\n]+/)
     .map((ingredient) => ingredient.trim().toLocaleLowerCase("id"))
     .filter(Boolean);
 }
@@ -465,7 +465,7 @@ export function initInput() {
     const rawValue = additionalIngredientsInput.value;
     const ingredients = getIngredients(rawValue);
     const additionalIngredientCount = ingredients.length;
-    const separatorCount = (rawValue.match(/[,;\n]/g) || []).length;
+    const separatorCount = (rawValue.match(/[,.;\n]/g) || []).length;
 
     ingredientCount.textContent = `${additionalIngredientCount}/${MAX_ADDITIONAL_INGREDIENTS}`;
     ingredientCount.setAttribute(
