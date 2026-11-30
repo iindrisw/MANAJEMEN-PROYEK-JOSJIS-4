@@ -1,9 +1,8 @@
 import {
   API_BASE_URL,
   GOOGLE_AUTH_CONNECTION_ERROR_MESSAGE,
-  isNetworkConnectionError,
-  NETWORK_CONNECTION_ERROR_MESSAGE,
 } from "./api.js";
+import { getStatusMessage } from "./status.js";
 const GOOGLE_CLIENT_ID = "ISI_CLIENT_ID_KAMU.apps.googleusercontent.com";
 
 export function initGoogleAuth() {
@@ -24,9 +23,10 @@ export function initGoogleAuth() {
   wrapper.after(message);
 
   const showError = () => {
-    message.textContent = !navigator.onLine
-      ? NETWORK_CONNECTION_ERROR_MESSAGE
-      : GOOGLE_AUTH_CONNECTION_ERROR_MESSAGE;
+    message.textContent = getStatusMessage(
+      null,
+      GOOGLE_AUTH_CONNECTION_ERROR_MESSAGE,
+    );
     message.hidden = false;
   };
   const clearError = () => { message.hidden = true; };
@@ -48,9 +48,10 @@ export function initGoogleAuth() {
       window.location.href = "index.html";
     } catch (error) {
       console.error("Login Google gagal:", error);
-      message.textContent = isNetworkConnectionError(error)
-        ? NETWORK_CONNECTION_ERROR_MESSAGE
-        : GOOGLE_AUTH_CONNECTION_ERROR_MESSAGE;
+      message.textContent = getStatusMessage(
+        error,
+        GOOGLE_AUTH_CONNECTION_ERROR_MESSAGE,
+      );
       message.hidden = false;
     }
   }

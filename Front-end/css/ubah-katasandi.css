@@ -136,6 +136,29 @@
   margin: -20px 0 0;
 }
 
+#profile-password-dialog.is-offline .profile-password-content {
+  position: absolute;
+  inset: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  padding: 16px;
+}
+
+#profile-password-dialog.is-offline
+  .profile-password-content > :not(h2):not(.profile-form-error) {
+  display: none;
+}
+
+#profile-password-dialog.is-offline .profile-password-card .profile-form-error {
+  display: block;
+  margin: 0;
+  color: #777777;
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+}
+
 .profile-password-card .profile-dialog-actions {
   width: 100%;
   margin-top: 6px;

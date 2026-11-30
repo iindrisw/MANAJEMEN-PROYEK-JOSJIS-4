@@ -243,6 +243,11 @@ html.is-restoring-profile .profile-screen {
   color: var(--coral);
 }
 
+.btn-action:hover:not(:disabled):not(:focus-visible),
+.btn-danger-outline:hover:not(:disabled):not(:focus-visible) {
+  outline: 1px solid var(--coral);
+}
+
 .btn-action:active,
 .btn-danger-outline:active {
   transform: translateY(1px);

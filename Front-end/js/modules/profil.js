@@ -1,9 +1,12 @@
 import { readViewState, updateViewState } from "./view-state.js";
 import {
   API_BASE_URL,
-  isNetworkConnectionError,
-  NETWORK_CONNECTION_ERROR_MESSAGE,
 } from "./api.js";
+import {
+  clearUnavailableStatus,
+  getStatusMessage,
+  showUnavailableStatus,
+} from "./status.js";
 
 export function initProfile() {
   const appShell = document.querySelector(".app-shell");
@@ -100,12 +103,17 @@ export function initProfile() {
     nameStatus.hidden = !message;
   }
 
-  function setProfileUnavailable(isUnavailable) {
-    profileCard.classList.toggle("is-unavailable", isUnavailable);
-    profileEmptyState.textContent = isUnavailable
-      ? "Data Profile tidak tersedia"
-      : "";
-    profileEmptyState.hidden = !isUnavailable;
+  function setProfileUnavailable(isUnavailable, error) {
+    if (isUnavailable) {
+      showUnavailableStatus(
+        profileCard,
+        profileEmptyState,
+        error,
+        "Data Profile tidak tersedia",
+      );
+    } else {
+      clearUnavailableStatus(profileCard, profileEmptyState);
+    }
   }
 
   function clearNameError() {
@@ -205,7 +213,7 @@ export function initProfile() {
         openDialog(guestModal);
         return;
       }
-      setProfileUnavailable(true);
+      setProfileUnavailable(true, error);
     }
   }
 
@@ -256,9 +264,7 @@ export function initProfile() {
     } catch (error) {
       console.error("Gagal mengubah nama:", error);
       setNameError(
-        isNetworkConnectionError(error)
-          ? NETWORK_CONNECTION_ERROR_MESSAGE
-          : error.message || "Gagal mengubah nama.",
+        getStatusMessage(error, error.message || "Gagal mengubah nama."),
       );
     } finally {
       if (confirmBtn) {

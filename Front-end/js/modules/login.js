@@ -1,11 +1,11 @@
 import {
   API_BASE_URL,
-  isNetworkConnectionError,
   GOOGLE_AUTH_CONNECTION_ERROR_MESSAGE,
-  NETWORK_CONNECTION_ERROR_MESSAGE,
 } from "./api.js";
 import {
   bindOfflinePage,
+  getStatusMessage,
+  setOfflineFromError,
   showGoogleAuthError,
 } from "./status.js";
 import {
@@ -192,9 +192,7 @@ document.addEventListener("DOMContentLoaded", () => {
       window.location.assign("index.html");
     } catch (error) {
       console.error("Login gagal:", error);
-      if (isNetworkConnectionError(error)) {
-        setOffline(true);
-      } else {
+      if (!setOfflineFromError(error, setOffline)) {
         setError(inputPassword, error.message || "Login gagal. Silakan coba lagi.");
       }
     } finally {
@@ -224,9 +222,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const handleGoogleClick = () => {
       if (!ensureGoogleInit()) {
         showGoogleAuthError(
-          navigator.onLine
-            ? GOOGLE_AUTH_CONNECTION_ERROR_MESSAGE
-            : NETWORK_CONNECTION_ERROR_MESSAGE
+          getStatusMessage(null, GOOGLE_AUTH_CONNECTION_ERROR_MESSAGE),
         );
         return;
       }
@@ -289,9 +285,7 @@ async function handleGoogleCredentialResponse(googleResponse) {
   } catch (error) {
     console.error("Login Google gagal:", error);
     showGoogleAuthError(
-      navigator.onLine
-        ? GOOGLE_AUTH_CONNECTION_ERROR_MESSAGE
-        : NETWORK_CONNECTION_ERROR_MESSAGE
+      getStatusMessage(error, GOOGLE_AUTH_CONNECTION_ERROR_MESSAGE),
     );
   }
 }
