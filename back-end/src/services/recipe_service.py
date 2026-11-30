@@ -2,9 +2,10 @@
 serta manajemen resep tersimpan (bookmarks).
 
 SQL ditulis dengan parameter bernama (anti SQL-injection). Kata kunci user di-escape
-supaya karakter % dan _ tidak dianggap wildcard.
+supaya karakter % dan _ tidak dianggap wildcard (atau metacharacter regex pada pola kata utuh).
 """
 from functools import lru_cache
+import re
 
 from sqlalchemy import text
 
@@ -18,6 +19,7 @@ from src.utils.errors import AppError
 from src.utils.helpers import bangun_langkah_terstruktur
 
 ESC = "ESCAPE '\\'"
+_REGEX_SPECIAL_RE = re.compile(r"([\\.^$*+?()[\]{}|])")
 
 # Resep tanpa bahan (hasil scraping gagal-parse) disembunyikan dari daftar populer & cari nama.
 # Penanda diisi oleh migrations/003_bahan_lengkap.sql. Detail/like/bookmark by-ID tetap jalan.
@@ -33,6 +35,13 @@ def _like(nilai):
     """'ayam' -> '%ayam%' dengan wildcard milik user di-escape."""
     aman = nilai.lower().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
     return f"%{aman}%"
+
+
+def _regex_kata_utuh(nilai):
+    """'ikan' -> '(^|[^[:alnum:]_])ikan([^[:alnum:]_]|$)' agar tidak mencocokkan 'lirikan'."""
+    bersih = " ".join(nilai.strip().lower().split())
+    aman = _REGEX_SPECIAL_RE.sub(r"\\\1", bersih)
+    return rf"(^|[^[:alnum:]_]){aman}([^[:alnum:]_]|$)"
 
 
 def _placeholder_ids(ids, params, prefix="id"):
@@ -157,8 +166,8 @@ def resep_terpopuler(halaman, pola_filter, id_user=None):
 
 
 def cari_resep_nama(keyword, halaman, pola_filter, id_user=None):
-    params = {"nama": _like(keyword)}
-    where = f"{SYARAT_BAHAN_LENGKAP} AND LOWER(r.nama_resep) LIKE :nama {ESC}" + _klausa_filter(pola_filter, params)
+    params = {"nama_pat": _regex_kata_utuh(keyword)}
+    where = f"{SYARAT_BAHAN_LENGKAP} AND r.nama_resep ~* :nama_pat" + _klausa_filter(pola_filter, params)
     return _daftar_resep(where, params, "r.jumlah_like DESC, r.id_resep", halaman, id_user)
 
 
@@ -168,8 +177,8 @@ def cek_nama_resep(keyword):
         return False
     with get_engine().connect() as conn:
         n = conn.execute(
-            text(f'SELECT COUNT(*) FROM {T_RESEP} WHERE bahan_lengkap = TRUE AND LOWER(nama_resep) LIKE :n {ESC}'),
-            {"n": _like(keyword)},
+            text(f"SELECT COUNT(*) FROM {T_RESEP} WHERE bahan_lengkap = TRUE AND nama_resep ~* :pat"),
+            {"pat": _regex_kata_utuh(keyword)},
         ).scalar_one()
     return n > 0
 
@@ -185,8 +194,8 @@ def cari_resep_bookmark(id_user, keyword, halaman=1):
     base_where = f"FROM {T_SIMPAN} s JOIN {T_RESEP} r ON r.id_resep = s.id_resep WHERE s.id_user = :u"
 
     if keyword:
-        params["keyword"] = _like(keyword)
-        base_where += f" AND LOWER(r.nama_resep) LIKE :keyword {ESC}"
+        params["keyword_pat"] = _regex_kata_utuh(keyword)
+        base_where += " AND r.nama_resep ~* :keyword_pat"
 
     params["limit"] = Settings.PAGE_SIZE
     params["offset"] = (halaman - 1) * Settings.PAGE_SIZE
@@ -235,7 +244,7 @@ BN_CTE = f"bn AS MATERIALIZED (SELECT id_bahan, {_norm('nama_bahan')} AS n FROM 
 
 
 def _pola_kata(term):
-    return f"% {_esc(term)}%"
+    return f"% {_esc(term)} %"
 
 
 def _modifier_params(term, params, prefix):
@@ -263,8 +272,8 @@ def _statistik_istilah(term):
             WHERE {' AND '.join(kondisi)}
         """), params).scalar_one()
         judul = conn.execute(text(
-            f"SELECT COUNT(*) FROM {T_RESEP} WHERE (' ' || LOWER(nama_resep)) LIKE :u {ESC}"
-        ), {"u": _pola_kata(term)}).scalar_one()
+            f"SELECT COUNT(*) FROM {T_RESEP} WHERE nama_resep ~* :pat"
+        ), {"pat": _regex_kata_utuh(term)}).scalar_one()
     return pakai, judul
 
 
@@ -325,7 +334,7 @@ def cari_resep_kombinasi(bahan_utama, bahan_tambahan, halaman, pola_filter, id_u
     jumlah_cocok = " + ".join(cocok_expr) if cocok_expr else "CAST(0 AS INTEGER)"
     prioritas = " + ".join(prioritas_expr) if prioritas_expr else "CAST(0 AS INTEGER)"
 
-    params["judul"] = _pola_kata(bahan_utama)
+    params["judul_pat"] = _regex_kata_utuh(bahan_utama)
     where = " AND ".join(f"LOWER(r.nama_resep) NOT LIKE :nx{i}" for i in range(len(POLA_NAMA_DIKECUALIKAN)))
     for i, pola in enumerate(POLA_NAMA_DIKECUALIKAN):
         params[f"nx{i}"] = pola
@@ -344,7 +353,7 @@ def cari_resep_kombinasi(bahan_utama, bahan_tambahan, halaman, pola_filter, id_u
             HAVING MAX(bm.u) = 1
         )"""
     dari = f"FROM skor s JOIN {T_RESEP} r ON r.id_resep = s.id_resep WHERE {where}"
-    judul_expr = f"CASE WHEN (' ' || LOWER(r.nama_resep)) LIKE :judul {ESC} THEN 1 ELSE 0 END"
+    judul_expr = "CASE WHEN r.nama_resep ~* :judul_pat THEN 1 ELSE 0 END"
 
     page_params = dict(params)
     page_params["limit"] = Settings.PAGE_SIZE

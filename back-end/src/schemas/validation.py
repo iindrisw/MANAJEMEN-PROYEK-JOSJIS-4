@@ -22,7 +22,7 @@ RECIPE_FILTER_INGREDIENTS = {
     "egg": ("telur", "telor"),
     "seafood": (
         "seafood", "ikan", "tongkol", "tuna", "cakalang", "gabus", "nila",
-        "bawal", "lele", "gurame", "gurami", "bandeng", "patin", "salmon",
+        "bawal", "lele", "gurame", "mackerel", "gurami", "bandeng", "patin", "salmon",
         "kembung", "teri", "tenggiri", "kakap", "kerapu", "mujair", "mas",
         "sarden", "makarel", "pindang", "udang", "ebi", "rebon", "cumi",
         "sotong", "gurita", "kepiting", "rajungan", "kerang", "tiram",
