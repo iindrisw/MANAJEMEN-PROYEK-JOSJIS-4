@@ -608,6 +608,7 @@ html.is-restoring-recipe-route #detail-feedback {
 .copy-success-button:hover:not(:disabled) {
   background: var(--white);
   color: var(--coral);
+  outline: 1px solid var(--coral);
 }
 
 .copy-success-button:focus-visible {

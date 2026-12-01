@@ -381,6 +381,7 @@ html.is-restoring-profile .profile-screen {
 .profile-logout-card .profile-dialog-button:hover:not(:disabled) {
   background: var(--white);
   color: var(--coral);
+  outline: 1px solid var(--coral);
 }
 
 .profile-dialog-button:disabled {

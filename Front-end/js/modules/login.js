@@ -145,7 +145,7 @@ document.addEventListener("DOMContentLoaded", () => {
       setError(inputIdentifier, EMAIL_ERROR_MESSAGE);
       isValid = false;
     } else if (!GMAIL_REGEX.test(identifier.toLowerCase())) {
-      setError(inputIdentifier, "Email harus menggunakan domain @gmail.com");
+      setError(inputIdentifier, "Format email tidak valid (contoh: madinatul@gmail.com)");
       isValid = false;
     }
     if (!password) {

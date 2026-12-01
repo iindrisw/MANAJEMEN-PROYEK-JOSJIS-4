@@ -501,6 +501,7 @@ body {
 .register-notice-button:hover:not(:disabled) {
   background: #ffffff;
   color: #d05756;
+  outline: 1px solid #d05756;
 }
 
 .register-notice-button:focus-visible {
