@@ -6,7 +6,7 @@ from src.schemas.validation import (
     validasi_filter, validasi_halaman, validasi_keyword, validasi_pencarian_bahan,
 )
 from src.services import interaction_service, recipe_service
-from src.utils.activity_log import catat_aktivitas
+from src.utils.activity_logger import catat_aktivitas
 from src.utils.helpers import success_response
 
 recipe_bp = Blueprint("recipes", __name__, url_prefix="/api/recipes")
