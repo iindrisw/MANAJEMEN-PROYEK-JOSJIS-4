@@ -1,5 +1,4 @@
--- Jalankan SEKALI di Supabase (SQL Editor) atau: python scripts/run_migration.py
--- Aman dijalankan ulang (IF NOT EXISTS / dedupe dulu).
+
 
 -- 1) User: dukung login Google (password boleh kosong untuk akun Google)
 ALTER TABLE "User" ALTER COLUMN password DROP NOT NULL;

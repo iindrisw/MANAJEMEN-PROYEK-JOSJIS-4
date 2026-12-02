@@ -3,6 +3,7 @@ import { renderRecipeDetail } from "./recipe-detail.js";
 import { initFilters } from "./filters.js";
 import { readViewState, updateViewState } from "./view-state.js";
 import { API_BASE_URL } from "./api.js";
+import { trackButtonClick, trackEvent } from "./analytics.js";
 import {
   bindRecipeOfflineStatus,
   clearUnavailableStatus,
@@ -391,6 +392,9 @@ export function initInput() {
   let hasShownMultiRecipeWarning = false;
 
   const filters = initFilters(() => {
+    trackEvent("FILTER_APPLIED", {
+      filters: filters.getSelectedFilters(),
+    });
     void loadRecipes(currentSearch);
   });
 
@@ -819,6 +823,10 @@ export function initInput() {
       }
 
       await navigator.clipboard.writeText(text);
+      trackButtonClick("copy_ingredient_list", {
+        list_id: listId || "",
+        recipe_id: activeRecipe?.id_resep ?? null,
+      });
       setDetailFeedback("");
       if (!copySuccessDialog.open) {
         copySuccessDialog.showModal();
@@ -1038,6 +1046,9 @@ export function initInput() {
       return;
     }
 
+    trackButtonClick("search_recipe_name_submit", {
+      query: recipeName,
+    });
     filters.reset();
     submittedSearchValues = getCurrentSearchValues();
     updateFilterButtonState();
@@ -1086,6 +1097,10 @@ export function initInput() {
     }
 
     const ingredients = [...mainIngredients, ...additionalIngredients];
+    trackButtonClick("search_ingredients_submit", {
+      main: mainIngredients[0] || "",
+      additional_count: additionalIngredients.length,
+    });
     filters.reset();
     submittedSearchValues = getCurrentSearchValues();
     updateFilterButtonState();
@@ -1112,6 +1127,12 @@ export function initInput() {
     }
     event.preventDefault();
     void openRecipeDetail(event.target);
+  });
+
+  detailStepsButton.addEventListener("click", () => {
+    trackButtonClick("open_recipe_steps", {
+      recipe_id: activeRecipe?.id_resep ?? null,
+    });
   });
 
   detailBackButton.addEventListener("click", closeRecipeDetail);
@@ -1166,8 +1187,8 @@ export function initInput() {
   });
 
   updateFilterButtonState();
-  syncRecipeOfflineStatus();
   void loadRecipes(null);
+  syncRecipeOfflineStatus();
 
   return {
     /**
@@ -1208,3 +1229,6 @@ export function initInput() {
     },
   };
 }
+```[cite: 3, 6]
+
+Pastikan file `./analytics.js` sudah ada di folder `modules/` (atau sesuaikan path import-nya dengan lokasi file `analytics.js` di struktur frontend kamu) dan endpoint `POST /api/analytics/event` sudah aktif di backend Flask.

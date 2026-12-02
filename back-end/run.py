@@ -14,9 +14,11 @@ from src.config.settings import Settings
 
 app = create_app()
 
+
 @app.route("/")
 def home():
     return {"status": "success", "message": "Backend Racik Rasa is running!"}
+
 
 if __name__ == "__main__":
     app.run(debug=Settings.DEBUG, port=Settings.PORT)
