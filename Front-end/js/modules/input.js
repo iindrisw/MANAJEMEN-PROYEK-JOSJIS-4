@@ -1229,6 +1229,3 @@ export function initInput() {
     },
   };
 }
-```[cite: 3, 6]
-
-Pastikan file `./analytics.js` sudah ada di folder `modules/` (atau sesuaikan path import-nya dengan lokasi file `analytics.js` di struktur frontend kamu) dan endpoint `POST /api/analytics/event` sudah aktif di backend Flask.
