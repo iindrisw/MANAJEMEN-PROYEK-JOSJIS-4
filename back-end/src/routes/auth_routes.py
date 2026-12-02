@@ -10,7 +10,7 @@ from src.schemas.validation import (
 )
 from src.services import auth_service
 from src.utils.activity_logger import catat_aktivitas
-from src.utils.helpers import ssuccess_response
+from src.utils.helpers import success_response
 
 auth_bp = Blueprint("auth", __name__, url_prefix="/api/auth")
 
