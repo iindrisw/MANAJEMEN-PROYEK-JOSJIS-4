@@ -47,7 +47,7 @@ export function initGoogleAuth() {
       if (result.user) localStorage.setItem("user", JSON.stringify(result.user));
       window.location.href = "index.html";
     } catch (error) {
-      console.error("Login Google gagal:", error);
+      console.error("Gagal terhubung dengan Google, silakan coba beberapa saat lagi", error);
       message.textContent = getStatusMessage(
         error,
         GOOGLE_AUTH_CONNECTION_ERROR_MESSAGE,

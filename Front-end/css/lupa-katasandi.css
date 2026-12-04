@@ -64,6 +64,10 @@ a {
   height: 40px;
 }
 
+.forgot-back[aria-disabled="true"] {
+  display: none;
+}
+
 .forgot-back:focus-visible,
 .password-toggle:focus-visible,
 .reset-submit:focus-visible {
@@ -301,7 +305,14 @@ body.is-offline .reset-form {
     opacity 0.2s ease;
 }
 
-.reset-submit:hover:not(:disabled) {
+@media (hover: hover) and (pointer: fine) {
+  .reset-submit:hover:not(:disabled) {
+    background: #ffffff;
+    color: var(--forgot-coral);
+  }
+}
+
+.reset-submit:active:not(:disabled) {
   background: #ffffff;
   color: var(--forgot-coral);
 }

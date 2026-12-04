@@ -9,6 +9,7 @@ const networkAvailabilityListeners = new Set();
 let networkAvailable = navigator.onLine;
 let networkMonitorStarted = false;
 let networkCheckInProgress = false;
+let networkStateVersion = 0;
 
 function setNetworkAvailability(isAvailable) {
   if (networkAvailable === isAvailable) {
@@ -28,6 +29,7 @@ async function checkNetworkAvailability() {
   }
 
   networkCheckInProgress = true;
+  const checkVersion = networkStateVersion;
   const controller = new AbortController();
   const timeout = window.setTimeout(
     () => controller.abort(),
@@ -39,12 +41,20 @@ async function checkNetworkAvailability() {
       cache: "no-store",
       signal: controller.signal,
     });
-    setNetworkAvailability(response.ok);
+    if (checkVersion !== networkStateVersion) {
+      return;
+    }
+    setNetworkAvailability(navigator.onLine && response.ok);
   } catch {
-    setNetworkAvailability(false);
+    if (checkVersion === networkStateVersion) {
+      setNetworkAvailability(false);
+    }
   } finally {
     window.clearTimeout(timeout);
     networkCheckInProgress = false;
+    if (checkVersion !== networkStateVersion && navigator.onLine) {
+      void checkNetworkAvailability();
+    }
   }
 }
 
@@ -54,8 +64,13 @@ function startNetworkMonitor() {
   }
   networkMonitorStarted = true;
 
-  window.addEventListener("offline", () => setNetworkAvailability(false));
+  window.addEventListener("offline", () => {
+    networkStateVersion += 1;
+    setNetworkAvailability(false);
+  });
   window.addEventListener("online", () => {
+    networkStateVersion += 1;
+    setNetworkAvailability(true);
     void checkNetworkAvailability();
   });
   window.setInterval(() => {
@@ -108,6 +123,7 @@ export function setOfflineFromError(error, setOffline) {
   if (typeof setOffline !== "function") {
     throw new Error("Handler status offline tidak valid.");
   }
+  setNetworkAvailability(false);
   setOffline(true);
   return true;
 }
@@ -136,6 +152,9 @@ export function showUnavailableStatus(
 ) {
   assertStatusElements(containerElement, messageElement);
   const offline = isNetworkConnectionError(error);
+  if (offline) {
+    setNetworkAvailability(false);
+  }
 
   containerElement.classList.add("is-unavailable");
   containerElement.classList.toggle("is-offline", offline);
@@ -163,6 +182,11 @@ export function ensureOnline(containerElement, messageElement) {
 
 export function showOfflineListStatus(networkStatus, emptyState) {
   assertStatusElements(networkStatus, emptyState);
+  const recipeContent = networkStatus.closest(".recipe-content");
+  if (!(recipeContent instanceof HTMLElement)) {
+    throw new Error("");
+  }
+  recipeContent.classList.add("is-offline");
   networkStatus.textContent = NETWORK_CONNECTION_ERROR_MESSAGE;
   networkStatus.hidden = false;
   emptyState.hidden = true;
@@ -170,6 +194,11 @@ export function showOfflineListStatus(networkStatus, emptyState) {
 
 export function clearOfflineListStatus(networkStatus, emptyState) {
   assertStatusElements(networkStatus, emptyState);
+  const recipeContent = networkStatus.closest(".recipe-content");
+  if (!(recipeContent instanceof HTMLElement)) {
+    throw new Error("Data resep tidak ditemukan.");
+  }
+  recipeContent.classList.remove("is-offline");
   networkStatus.textContent = "";
   networkStatus.hidden = true;
   emptyState.hidden = true;
@@ -182,6 +211,7 @@ export function showListErrorStatus(
   fallbackMessage,
 ) {
   if (isNetworkConnectionError(error)) {
+    setNetworkAvailability(false);
     showOfflineListStatus(networkStatus, emptyState);
     return true;
   }
@@ -214,7 +244,7 @@ export function bindRecipeOfflineStatus({
     typeof getActiveRecipeCard !== "function" ||
     typeof onRetryDetail !== "function"
   ) {
-    throw new Error("Handler koneksi resep tidak valid.");
+    throw new Error("Tidak ada koneksi internet. Coba lagi saat terhubung.");
   }
 
   function handleOffline() {
@@ -271,93 +301,29 @@ export function bindOfflinePage(messageElement) {
     throw new Error("Elemen pesan offline tidak ditemukan.");
   }
 
-  bindOfflineButtons();
+  const backLink = document.querySelector(".auth-back, .forgot-back");
+  if (backLink instanceof HTMLAnchorElement) {
+    backLink.addEventListener("click", (event) => {
+      if (document.body.classList.contains("is-offline")) {
+        event.preventDefault();
+      }
+    });
+  }
+
   messageElement.textContent = NETWORK_CONNECTION_ERROR_MESSAGE;
   const setOffline = (offline = !isNetworkAvailable()) => {
     document.body.classList.toggle("is-offline", offline);
     messageElement.hidden = !offline;
+    if (backLink instanceof HTMLAnchorElement) {
+      backLink.setAttribute("aria-disabled", String(offline));
+      backLink.tabIndex = offline ? -1 : 0;
+    }
   };
 
   setOffline();
   onNetworkAvailabilityChange((online) => setOffline(!online));
 
   return setOffline;
-}
-
-export function bindOfflineButtons() {
-  const previousDisabledStates = new WeakMap();
-  const previousInertStates = new WeakMap();
-  const previousAriaDisabledStates = new WeakMap();
-  const buttonSelector =
-    "button, input[type='button'], input[type='submit'], input[type='reset'], [role='button'], .google-button-container";
-
-  function updateButtons(offline) {
-    document.querySelectorAll(buttonSelector).forEach((button) => {
-      if (!(button instanceof HTMLElement)) {
-        return;
-      }
-
-      const isNativeButton =
-        button instanceof HTMLButtonElement || button instanceof HTMLInputElement;
-      if (offline) {
-        if (isNativeButton) {
-          if (!previousDisabledStates.has(button)) {
-            previousDisabledStates.set(button, button.disabled);
-          } else if (!button.disabled) {
-            previousDisabledStates.set(button, false);
-          }
-          button.disabled = true;
-        } else {
-          if (!previousAriaDisabledStates.has(button)) {
-            previousAriaDisabledStates.set(
-              button,
-              button.getAttribute("aria-disabled"),
-            );
-          }
-          button.setAttribute("aria-disabled", "true");
-        }
-
-        if (!previousInertStates.has(button)) {
-          previousInertStates.set(button, button.inert);
-        }
-        button.inert = true;
-      } else {
-        if (previousDisabledStates.has(button)) {
-          button.disabled = previousDisabledStates.get(button);
-          previousDisabledStates.delete(button);
-        }
-        if (previousInertStates.has(button)) {
-          button.inert = previousInertStates.get(button);
-          previousInertStates.delete(button);
-        }
-        if (previousAriaDisabledStates.has(button)) {
-          const previousAriaDisabled =
-            previousAriaDisabledStates.get(button);
-          if (previousAriaDisabled === null) {
-            button.removeAttribute("aria-disabled");
-          } else {
-            button.setAttribute("aria-disabled", previousAriaDisabled);
-          }
-          previousAriaDisabledStates.delete(button);
-        }
-      }
-    });
-  }
-
-  updateButtons(!isNetworkAvailable());
-  onNetworkAvailabilityChange((online) => updateButtons(!online));
-
-  const observer = new MutationObserver(() => {
-    if (!isNetworkAvailable()) {
-      updateButtons(true);
-    }
-  });
-  observer.observe(document.documentElement, {
-    childList: true,
-    subtree: true,
-    attributes: true,
-    attributeFilter: ["disabled", "role"],
-  });
 }
 
 export function showGoogleAuthError(message) {

@@ -160,6 +160,25 @@ function fitTitleFontSize(element, maxSize, minSize) {
   }
 }
 
+export function updateRecipeLikeState(isLiked) {
+  const likeButtons = [
+    document.querySelector("#detail-like"),
+    document.querySelector("#steps-like"),
+  ];
+  if (!likeButtons.every((button) => button instanceof HTMLButtonElement)) {
+    throw new Error("Tombol suka resep tidak ditemukan.");
+  }
+
+  for (const button of likeButtons) {
+    button.classList.toggle("is-active", isLiked);
+    button.setAttribute("aria-pressed", String(isLiked));
+    button.setAttribute(
+      "aria-label",
+      isLiked ? "Batal sukai resep" : "Sukai resep",
+    );
+  }
+}
+
 export function renderRecipeDetail(
   recipe,
   availableIngredientNames = [],
@@ -259,23 +278,18 @@ export function renderRecipeDetail(
   const isLiked = recipe.sudah_like === true;
   const isSaved = recipe.sudah_simpan === true;
 
-  for (const [button, isSelected, selectedLabel, defaultLabel] of [
-    [likeButton, isLiked, "Batal sukai resep", "Sukai resep"],
-    [stepsLikeButton, isLiked, "Batal sukai resep", "Sukai resep"],
-    [bookmarkButton, isSaved, "Hapus dari tersimpan", "Simpan resep"],
-  ]) {
-    button.setAttribute("aria-pressed", String(isSelected));
-    button.setAttribute("aria-label", isSelected ? selectedLabel : defaultLabel);
-    button.classList.toggle("is-active", isSelected);
-
-    if (button === bookmarkButton) {
-      const bookmarkImage = button.querySelector("img");
-      if (bookmarkImage) {
-        bookmarkImage.src = isSelected
-          ? "assets/figma/bookmark-save.svg"
-          : "assets/figma/detail-bookmark.svg";
-      }
-    }
+  updateRecipeLikeState(isLiked);
+  bookmarkButton.setAttribute("aria-pressed", String(isSaved));
+  bookmarkButton.setAttribute(
+    "aria-label",
+    isSaved ? "Hapus dari tersimpan" : "Simpan resep",
+  );
+  bookmarkButton.classList.toggle("is-active", isSaved);
+  const bookmarkImage = bookmarkButton.querySelector("img");
+  if (bookmarkImage) {
+    bookmarkImage.src = isSaved
+      ? "assets/figma/bookmark-save.svg"
+      : "assets/figma/detail-bookmark.svg";
   }
 
   if (!detailScreen.classList.contains("is-loading")) {

@@ -172,7 +172,13 @@ html.is-restoring-profile .profile-screen {
   transition: transform 160ms ease;
 }
 
-.profile-name-edit-button:hover {
+@media (hover: hover) and (pointer: fine) {
+  .profile-name-edit-button:hover {
+    transform: scale(1.15);
+  }
+}
+
+.profile-name-edit-button:active {
   transform: scale(1.15);
 }
 
@@ -237,20 +243,25 @@ html.is-restoring-profile .profile-screen {
     transform 160ms ease;
 }
 
-.btn-action:hover,
-.btn-danger-outline:hover {
-  background: var(--white);
-  color: var(--coral);
-}
+@media (hover: hover) and (pointer: fine) {
+  .btn-action:hover,
+  .btn-danger-outline:hover {
+    background: var(--white);
+    color: var(--coral);
+  }
 
-.btn-action:hover:not(:disabled):not(:focus-visible),
-.btn-danger-outline:hover:not(:disabled):not(:focus-visible) {
-  outline: 1px solid var(--coral);
+  .btn-action:hover:not(:disabled):not(:focus-visible),
+  .btn-danger-outline:hover:not(:disabled):not(:focus-visible) {
+    outline: 1px solid var(--coral);
+  }
 }
 
 .btn-action:active,
 .btn-danger-outline:active {
   transform: translateY(1px);
+  background: var(--white);
+  color: var(--coral);
+  outline: 1px solid var(--coral);
 }
 
 .profile-dialog {
@@ -378,7 +389,15 @@ html.is-restoring-profile .profile-screen {
   color: var(--white);
 }
 
-.profile-logout-card .profile-dialog-button:hover:not(:disabled) {
+@media (hover: hover) and (pointer: fine) {
+  .profile-logout-card .profile-dialog-button:hover:not(:disabled) {
+    background: var(--white);
+    color: var(--coral);
+    outline: 1px solid var(--coral);
+  }
+}
+
+.profile-logout-card .profile-dialog-button:active:not(:disabled) {
   background: var(--white);
   color: var(--coral);
   outline: 1px solid var(--coral);
@@ -468,13 +487,25 @@ html.is-restoring-profile .profile-screen {
   transition: background-color 160ms ease;
 }
 
-.profile-password-dialog .profile-close-button:hover:not(:disabled),
-.profile-name-edit-card .profile-close-button:hover:not(:disabled) {
+@media (hover: hover) and (pointer: fine) {
+  .profile-password-dialog .profile-close-button:hover:not(:disabled),
+  .profile-name-edit-card .profile-close-button:hover:not(:disabled) {
+    color: var(--coral);
+  }
+
+  .profile-password-dialog .profile-close-button:hover:not(:disabled)::before,
+  .profile-name-edit-card .profile-close-button:hover:not(:disabled)::before {
+    background: var(--white);
+  }
+}
+
+.profile-password-dialog .profile-close-button:active:not(:disabled),
+.profile-name-edit-card .profile-close-button:active:not(:disabled) {
   color: var(--coral);
 }
 
-.profile-password-dialog .profile-close-button:hover:not(:disabled)::before,
-.profile-name-edit-card .profile-close-button:hover:not(:disabled)::before {
+.profile-password-dialog .profile-close-button:active:not(:disabled)::before,
+.profile-name-edit-card .profile-close-button:active:not(:disabled)::before {
   background: var(--white);
 }
 
@@ -538,12 +569,20 @@ html.is-restoring-profile .profile-screen {
     color 160ms ease;
 }
 
-.profile-name-save:hover:not(:disabled) {
-  background: var(--white);
-  color: var(--coral);
+@media (hover: hover) and (pointer: fine) {
+  .profile-name-save:hover:not(:disabled) {
+    background: var(--white);
+    color: var(--coral);
+  }
+
+  .profile-name-save:hover:not(:disabled):not(:focus-visible) {
+    outline: 1px solid var(--coral);
+  }
 }
 
-.profile-name-save:hover:not(:disabled):not(:focus-visible) {
+.profile-name-save:active:not(:disabled) {
+  background: var(--white);
+  color: var(--coral);
   outline: 1px solid var(--coral);
 }
 

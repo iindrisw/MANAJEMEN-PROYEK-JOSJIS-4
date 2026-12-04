@@ -21,35 +21,38 @@ const GOOGLE_CLIENT_ID =
 
 const GMAIL_REGEX = /^[a-z0-9._%+-]+@gmail\.com$/;
 
-function renderCustomGoogleButton(container, onTriggerPrompt) {
+function renderCustomGoogleButton(container) {
   container.replaceChildren();
+
+  const wrapper = document.createElement("div");
+  wrapper.className = "custom-google-button-wrapper";
+  wrapper.style.cssText =
+    "position:relative;width:224px;max-width:100%;height:40px;margin:0 auto";
 
   const button = document.createElement("button");
   button.type = "button";
   button.className = "btn-google-custom";
-  button.setAttribute("aria-label", "Masuk dengan Google");
+  button.tabIndex = -1;
+  button.setAttribute("aria-hidden", "true");
   button.style.cssText = [
-    "display: inline-flex",
-    "align-items: center",
-    "justify-content: center",
-    "gap: 10px",
-    "width: 224px",
-    "max-width: 100%",
-    "height: clamp(28px, 9.09vw, 40px)",
-    "padding: 0 clamp(11px, 3.64vw, 16px)",
-    "color: #1f1f1f",
-    "border: 1px solid rgb(37 37 37 / 20%)",
-    "border-radius: clamp(7px, 2.27vw, 10px)",
-    "font-size: clamp(10px, 3.18vw, 14px)",
-    "font-weight: 500",
-    "cursor: pointer",
+    "display:inline-flex",
+    "align-items:center",
+    "justify-content:center",
+    "gap:10px",
+    "width:100%",
+    "height:100%",
+    "padding:0 16px",
+    "color:#1f1f1f",
+    "border:1px solid rgb(37 37 37 / 20%)",
+    "border-radius:10px",
+    "font-size:14px",
+    "font-weight:500",
+    "pointer-events:none",
   ].join(";");
 
   const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   icon.setAttribute("width", "24");
   icon.setAttribute("height", "24");
-  icon.style.width = "clamp(17px, 5.45vw, 24px)";
-  icon.style.height = "clamp(17px, 5.45vw, 24px)";
   icon.setAttribute("viewBox", "0 0 48 48");
   icon.setAttribute("aria-hidden", "true");
   icon.innerHTML = `
@@ -63,9 +66,15 @@ function renderCustomGoogleButton(container, onTriggerPrompt) {
   label.textContent = "Masuk dengan Google";
   label.style.whiteSpace = "nowrap";
 
+  const googleButtonTarget = document.createElement("div");
+  googleButtonTarget.className = "google-button-target";
+  googleButtonTarget.style.cssText =
+    "position:absolute;inset:0;z-index:1;opacity:0.01";
+
   button.append(icon, label);
-  button.addEventListener("click", onTriggerPrompt);
-  container.append(button);
+  wrapper.append(button, googleButtonTarget);
+  container.append(wrapper);
+  return googleButtonTarget;
 }
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -201,52 +210,42 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  // Inisialisasi tombol kustom "Masuk dengan Google" + Google Identity Services SDK
+  // Render tombol Google resmi agar klik langsung memulai pemilihan akun.
   if (googleBtnContainer instanceof HTMLElement) {
-    let isGoogleInitialized = false;
-
-    const ensureGoogleInit = () => {
-      if (!window.google?.accounts?.id) {
+    const googleButtonTarget = renderCustomGoogleButton(googleBtnContainer);
+    const renderGoogleButton = () => {
+      const googleIdentity = window.google?.accounts?.id;
+      if (!googleIdentity) {
         return false;
       }
-      if (!isGoogleInitialized) {
-        google.accounts.id.initialize({
-          client_id: GOOGLE_CLIENT_ID,
-          callback: handleGoogleCredentialResponse,
-        });
-        isGoogleInitialized = true;
-      }
+
+      googleIdentity.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: handleGoogleCredentialResponse,
+      });
+      googleIdentity.renderButton(googleButtonTarget, {
+        theme: "outline",
+        size: "large",
+        width: 224,
+        text: "signin_with",
+        shape: "rectangular",
+        logo_alignment: "left",
+      });
       return true;
     };
 
-    const handleGoogleClick = () => {
-      if (!ensureGoogleInit()) {
-        showGoogleAuthError(
-          getStatusMessage(null, GOOGLE_AUTH_CONNECTION_ERROR_MESSAGE),
-        );
-        return;
-      }
-
-      google.accounts.id.prompt((notification) => {
-        if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
-          const fallbackContainer = document.createElement("div");
-          googleBtnContainer.replaceChildren(fallbackContainer);
-          google.accounts.id.renderButton(fallbackContainer, {
-            theme: "outline",
-            size: "large",
-            width: "100%",
-            text: "signin_with",
-          });
-        }
-      });
-    };
-
-    renderCustomGoogleButton(googleBtnContainer, handleGoogleClick);
-
-    if (window.google?.accounts?.id) {
-      ensureGoogleInit();
-    } else {
-      window.addEventListener("load", ensureGoogleInit, { once: true });
+    if (!renderGoogleButton()) {
+      window.addEventListener(
+        "load",
+        () => {
+          if (!renderGoogleButton()) {
+            showGoogleAuthError(
+              getStatusMessage(null, GOOGLE_AUTH_CONNECTION_ERROR_MESSAGE),
+            );
+          }
+        },
+        { once: true },
+      );
     }
   }
 });

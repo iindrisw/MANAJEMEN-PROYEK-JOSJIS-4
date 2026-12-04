@@ -231,19 +231,37 @@
   opacity: 0;
 }
 
-.mix-button:hover::before {
+@media (hover: hover) and (pointer: fine) {
+  .mix-button:hover::before {
+    background: var(--white);
+  }
+
+  .mix-button:hover span {
+    color: var(--coral);
+  }
+
+  .mix-button:hover .mix-button-search-default {
+    opacity: 0;
+  }
+
+  .mix-button:hover .mix-button-search-hover {
+    opacity: 1;
+  }
+}
+
+.mix-button:active::before {
   background: var(--white);
 }
 
-.mix-button:hover span {
+.mix-button:active span {
   color: var(--coral);
 }
 
-.mix-button:hover .mix-button-search-default {
+.mix-button:active .mix-button-search-default {
   opacity: 0;
 }
 
-.mix-button:hover .mix-button-search-hover {
+.mix-button:active .mix-button-search-hover {
   opacity: 1;
 }
 
@@ -299,11 +317,21 @@
   transition: filter 160ms ease;
 }
 
-.icon-button:hover {
+@media (hover: hover) and (pointer: fine) {
+  .icon-button:hover {
+    background: var(--white);
+  }
+
+  .icon-button:hover img {
+    filter: none;
+  }
+}
+
+.icon-button:active {
   background: var(--white);
 }
 
-.icon-button:hover img {
+.icon-button:active img {
   filter: none;
 }
 
@@ -331,8 +359,15 @@
     font-size 220ms ease;
 }
 
-.button-filter:hover:not(:disabled),
-.button-filter.is-selected:hover:not(:disabled) {
+@media (hover: hover) and (pointer: fine) {
+  .button-filter:hover:not(:disabled),
+  .button-filter.is-selected:hover:not(:disabled) {
+    background: var(--white);
+    color: var(--coral);
+  }
+}
+
+.button-filter:active:not(:disabled) {
   background: var(--white);
   color: var(--coral);
 }
@@ -559,12 +594,20 @@
   height: 21px;
 }
 
-.filter-apply:hover:not(:disabled) span {
-  background: var(--white);
-  color: var(--coral);
+@media (hover: hover) and (pointer: fine) {
+  .filter-apply:hover:not(:disabled) span {
+    background: var(--white);
+    color: var(--coral);
+  }
+
+  .filter-close:hover:not(:disabled) span {
+    background: var(--white);
+    color: var(--coral);
+  }
 }
 
-.filter-close:hover:not(:disabled) span {
+.filter-apply:active:not(:disabled) span,
+.filter-close:active:not(:disabled) span {
   background: var(--white);
   color: var(--coral);
 }

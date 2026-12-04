@@ -3,12 +3,39 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    (() => {
+      const viewport = document.querySelector('meta[name="viewport"]');
+      const hasTouchInput =
+        navigator.maxTouchPoints > 0 ||
+        window.matchMedia("(pointer: coarse)").matches;
+      const screenWidth = window.screen.width;
+      const visualViewportScale = window.visualViewport
+        ? window.visualViewport.scale
+        : 1;
+      const targetWidth = Math.min(
+        screenWidth,
+        Math.round(window.innerWidth * visualViewportScale),
+      );
+
+      if (
+        viewport instanceof HTMLMetaElement &&
+        hasTouchInput &&
+        Number.isFinite(targetWidth) &&
+        targetWidth >= 250 &&
+        targetWidth <= 1024 &&
+        window.innerWidth > targetWidth + 32
+      ) {
+        viewport.content = `width=${targetWidth}, initial-scale=1.0`;
+      }
+    })();
+  </script>
   <meta name="description" content="Pulihkan kata sandi akun Racik Rasa.">
   <title>Racik Rasa - Lupa Kata Sandi</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Open+Sans:wght@400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/lupa-katasandi.css">
+  <link rel="stylesheet" href="css/lupa-katasandi.css?v=20261204-5">
 </head>
 <body>
   <main class="forgot-page">

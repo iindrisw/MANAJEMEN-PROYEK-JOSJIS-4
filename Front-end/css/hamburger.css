@@ -118,7 +118,14 @@
     color 160ms ease;
 }
 
-.drawer-link:hover {
+@media (hover: hover) and (pointer: fine) {
+  .drawer-link:hover {
+    background: var(--coral);
+    color: var(--white);
+  }
+}
+
+.drawer-link:active {
   background: var(--coral);
   color: var(--white);
 }
@@ -132,7 +139,13 @@
   filter: brightness(0) invert(1);
 }
 
-.drawer-link:hover img {
+@media (hover: hover) and (pointer: fine) {
+  .drawer-link:hover img {
+    filter: brightness(0) invert(1);
+  }
+}
+
+.drawer-link:active img {
   filter: brightness(0) invert(1);
 }
 

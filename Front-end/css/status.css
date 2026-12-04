@@ -17,6 +17,15 @@
   display: none;
 }
 
+.auth-back[aria-disabled="true"] {
+  pointer-events: none;
+  cursor: default;
+}
+
+body.is-offline > .auth-back[aria-disabled="true"] {
+  display: none;
+}
+
 .google-auth-error {
   position: fixed;
   z-index: 20;

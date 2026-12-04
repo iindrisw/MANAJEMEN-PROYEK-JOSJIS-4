@@ -11,7 +11,14 @@
   transition: transform 160ms ease;
 }
 
-.recipe-card:hover {
+@media (hover: hover) and (pointer: fine) {
+  .recipe-card:hover {
+    z-index: 1;
+    transform: scale(1.03);
+  }
+}
+
+.recipe-card:active {
   z-index: 1;
   transform: scale(1.03);
 }
@@ -220,12 +227,20 @@
 
 .page-button:active {
   transform: translateY(1px);
+  background: var(--white);
+  color: var(--coral);
 }
 
-.page-button:hover,
 .page-button.is-current {
   background: var(--white);
   color: var(--coral);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .page-button:hover {
+    background: var(--white);
+    color: var(--coral);
+  }
 }
 
 .page-button.is-current {

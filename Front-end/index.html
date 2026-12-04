@@ -3,6 +3,33 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      (() => {
+        const viewport = document.querySelector('meta[name="viewport"]');
+        const hasTouchInput =
+          navigator.maxTouchPoints > 0 ||
+          window.matchMedia("(pointer: coarse)").matches;
+        const screenWidth = window.screen.width;
+        const visualViewportScale = window.visualViewport
+          ? window.visualViewport.scale
+          : 1;
+        const targetWidth = Math.min(
+          screenWidth,
+          Math.round(window.innerWidth * visualViewportScale),
+        );
+
+        if (
+          viewport instanceof HTMLMetaElement &&
+          hasTouchInput &&
+          Number.isFinite(targetWidth) &&
+          targetWidth >= 250 &&
+          targetWidth <= 1024 &&
+          window.innerWidth > targetWidth + 32
+        ) {
+          viewport.content = `width=${targetWidth}, initial-scale=1.0`;
+        }
+      })();
+    </script>
     <meta
       name="description"
       content="Temukan inspirasi resep dari bahan yang tersedia di dapur."
@@ -14,16 +41,16 @@
       href="https://fonts.googleapis.com/css2?family=Montagu+Slab:wght@400&family=Montserrat:wght@400;500;600;700&family=Open+Sans:wght@400;600;700&family=Roboto:wght@400&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/base.css?v=20261204-5" />
     <link rel="stylesheet" href="css/components.css" />
-    <link rel="stylesheet" href="css/search.css" />
-    <link rel="stylesheet" href="css/recipes.css" />
-    <link rel="stylesheet" href="css/recipe-detail.css" />
-    <link rel="stylesheet" href="css/views.css" />
-    <link rel="stylesheet" href="css/hamburger.css" />
-    <link rel="stylesheet" href="css/profil.css" />
+    <link rel="stylesheet" href="css/search.css?v=20261204-4" />
+    <link rel="stylesheet" href="css/recipes.css?v=20261204-4" />
+    <link rel="stylesheet" href="css/recipe-detail.css?v=20261204-4" />
+    <link rel="stylesheet" href="css/views.css?v=20261204-4" />
+    <link rel="stylesheet" href="css/hamburger.css?v=20261204-4" />
+    <link rel="stylesheet" href="css/profil.css?v=20261204-4" />
     <link rel="stylesheet" href="css/tailwind.css" />
-    <link rel="stylesheet" href="css/ubah-katasandi.css" />
+    <link rel="stylesheet" href="css/ubah-katasandi.css?v=20261204-4" />
     <script>
       const startupParams = new URLSearchParams(window.location.search);
       const recipeId = startupParams.get("recipe");

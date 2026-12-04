@@ -1,5 +1,8 @@
 import { createRecipeCard, renderPagination } from "./recipe-view.js";
-import { renderRecipeDetail } from "./recipe-detail.js";
+import {
+  renderRecipeDetail,
+  updateRecipeLikeState,
+} from "./recipe-detail.js";
 import { initFilters } from "./filters.js";
 import {
   pushViewState,
@@ -10,6 +13,7 @@ import { API_BASE_URL } from "./api.js";
 import { trackButtonClick, trackEvent } from "./analytics.js";
 import {
   bindRecipeOfflineStatus,
+  clearOfflineListStatus,
   clearUnavailableStatus,
   ensureOnline,
   showListErrorStatus,
@@ -134,6 +138,7 @@ export function blockUnsupportedCharacters(
 
 const MAX_ADDITIONAL_INGREDIENTS = 5;
 const MAX_TOTAL_INGREDIENTS = 6;
+const MOBILE_API_PAGES_PER_DISPLAY_PAGE = 2;
 const DESKTOP_API_PAGES_PER_DISPLAY_PAGE = 4;
 
 function getIngredients(value) {
@@ -382,8 +387,9 @@ export function initInput() {
   let totalApiPages = 1;
   let apiPagesPerDisplayPage = desktopRecipeMedia.matches
     ? DESKTOP_API_PAGES_PER_DISPLAY_PAGE
-    : 1;
+    : MOBILE_API_PAGES_PER_DISPLAY_PAGE;
   let submittedSearchValues = null;
+  let returnToMostLikedOnValidationClose = false;
   let latestRequestId = 0;
   let latestDetailRequestId = 0;
   let activeRecipe = null;
@@ -423,7 +429,8 @@ export function initInput() {
     filterButton.disabled = hasUnsubmittedInput;
   }
 
-  function showValidationDialog(message) {
+  function showValidationDialog(message, { returnToMostLiked = false } = {}) {
+    returnToMostLikedOnValidationClose = returnToMostLiked;
     validationMessage.textContent = message;
     if (!validationDialog.open) {
       validationDialog.showModal();
@@ -432,6 +439,18 @@ export function initInput() {
 
   validationDialogButton.addEventListener("click", () => {
     validationDialog.close();
+  });
+  validationDialog.addEventListener("close", () => {
+    if (!returnToMostLikedOnValidationClose) {
+      return;
+    }
+
+    returnToMostLikedOnValidationClose = false;
+    hasShownMultiRecipeWarning = false;
+    filters.reset();
+    updateIngredientCount();
+    updateFilterButtonState();
+    void loadRecipes(null);
   });
   copySuccessClose.addEventListener("click", () => copySuccessDialog.close());
   bookmarkUnavailableClose.addEventListener("click", () =>
@@ -755,8 +774,9 @@ export function initInput() {
     if (!token) {
       localStorage.setItem(guestLikeKey, String(isLiked));
     }
-    renderRecipeDetail(activeRecipe, activeAvailableIngredients);
+    updateRecipeLikeState(isLiked);
     updateRecipeCardLikeCount(activeRecipe);
+    setDetailFeedback("");
 
     try {
       const headers = {};
@@ -793,7 +813,7 @@ export function initInput() {
       if (!token) {
         localStorage.setItem(guestLikeKey, String(confirmedLiked));
       }
-      renderRecipeDetail(activeRecipe, activeAvailableIngredients);
+      updateRecipeLikeState(confirmedLiked);
       updateRecipeCardLikeCount(activeRecipe);
     } catch (error) {
       activeRecipe = previousRecipe;
@@ -804,7 +824,7 @@ export function initInput() {
           localStorage.setItem(guestLikeKey, previousGuestLike);
         }
       }
-      renderRecipeDetail(activeRecipe, activeAvailableIngredients);
+      updateRecipeLikeState(previousRecipe.sudah_like === true);
       updateRecipeCardLikeCount(activeRecipe);
       setDetailFeedback(error.message);
     } finally {
@@ -983,6 +1003,7 @@ export function initInput() {
         return;
       }
 
+      clearOfflineListStatus(networkStatus, emptyState);
       totalApiPages = nextTotalApiPages;
       const recipes = [firstResult, ...remainingPages].flatMap(
         (pageResult) => (Array.isArray(pageResult.data) ? pageResult.data : []),
@@ -1018,10 +1039,12 @@ export function initInput() {
         if (search?.type === "ingredients" && page === 1) {
           showValidationDialog(
             "Kombinasi bahan yang anda masukkan tidak tersedia, mau coba kombinasi bahan lain?",
+            { returnToMostLiked: true },
           );
         } else if (search?.type === "name" && page === 1) {
           showValidationDialog(
             "Resep yang anda masukkan tidak tersedia, mau coba cari resep lain?",
+            { returnToMostLiked: true },
           );
         }
       } else {
@@ -1042,6 +1065,7 @@ export function initInput() {
         return;
       }
 
+      console.error("Data Resep tidak tersedia", error);
       showListErrorStatus(
         networkStatus,
         emptyState,
@@ -1140,7 +1164,9 @@ export function initInput() {
 
     const mainVal = mainIngredientInput.value;
     if (mainVal.includes(",")) {
-      showValidationDialog("Bahan utama hanya boleh diisi satu jenis bahan saja, masukkan bahan lainnya di kolom bahan tambahan!");
+      showValidationDialog(
+        "Bahan utama hanya boleh diisi satu jenis bahan saja, masukkan bahan lainnya di kolom bahan tambahan",
+      );
       return;
     }
 
@@ -1251,7 +1277,7 @@ export function initInput() {
   desktopRecipeMedia.addEventListener("change", () => {
     const nextPagesPerDisplayPage = desktopRecipeMedia.matches
       ? DESKTOP_API_PAGES_PER_DISPLAY_PAGE
-      : 1;
+      : MOBILE_API_PAGES_PER_DISPLAY_PAGE;
     if (nextPagesPerDisplayPage === apiPagesPerDisplayPage) {
       return;
     }

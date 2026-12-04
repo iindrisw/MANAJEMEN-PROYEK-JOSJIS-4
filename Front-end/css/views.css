@@ -35,12 +35,23 @@
   justify-content: stretch;
 }
 
-.app-shell > .search-panel button:not(.mix-button):not(.menu-button):not(.microphone-button):hover:not(:disabled):not(:focus-visible),
-.app-shell > .recipe-content button:hover:not(:disabled):not(:focus-visible) {
+@media (hover: hover) and (pointer: fine) {
+  .app-shell > .search-panel button:not(.mix-button):not(.menu-button):not(.microphone-button):hover:not(:disabled):not(:focus-visible),
+  .app-shell > .recipe-content button:hover:not(:disabled):not(:focus-visible) {
+    outline: 1px solid var(--coral);
+  }
+
+  .app-shell > .search-panel .mix-button:hover:not(:focus-visible)::before {
+    outline: 1px solid var(--coral);
+  }
+}
+
+.app-shell > .search-panel button:not(.mix-button):not(.menu-button):not(.microphone-button):active:not(:disabled),
+.app-shell > .recipe-content button:active:not(:disabled) {
   outline: 1px solid var(--coral);
 }
 
-.app-shell > .search-panel .mix-button:hover:not(:focus-visible)::before {
+.app-shell > .search-panel .mix-button:active::before {
   outline: 1px solid var(--coral);
 }
 
@@ -49,6 +60,24 @@
   color: #686868;
   font-size: 12px;
   text-align: center;
+}
+
+.recipe-content.is-offline #network-status:not([hidden]) {
+  margin: 0 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #888;
+  font-size: 12px;
+  line-height: normal;
+  text-align: center;
+}
+
+.recipe-content.is-offline #recipe-grid,
+.recipe-content.is-offline .pagination,
+.recipe-content.is-offline .recipe-list-scrollbar {
+  display: none !important;
 }
 
 html.is-restoring-saved .recipe-content,
@@ -192,11 +221,5 @@ html.is-restoring-saved #saved-empty-state {
     padding: 1px 0 5px 2px;
     margin-right: auto;
     margin-left: auto;
-  }
-}
-
-@media (min-width: 768px) and (max-width: 1023px) {
-  .app-shell.is-saved-view .saved-screen .recipe-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }

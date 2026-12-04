@@ -185,7 +185,14 @@
     transform 160ms ease;
 }
 
-.profile-password-card .profile-dialog-button:hover:not(:disabled) {
+@media (hover: hover) and (pointer: fine) {
+  .profile-password-card .profile-dialog-button:hover:not(:disabled) {
+    background: var(--white);
+    color: var(--coral);
+  }
+}
+
+.profile-password-card .profile-dialog-button:active:not(:disabled) {
   background: var(--white);
   color: var(--coral);
 }

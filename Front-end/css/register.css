@@ -305,7 +305,13 @@ body {
   text-decoration: none;
 }
 
-.forgot-password-link:hover {
+@media (hover: hover) and (pointer: fine) {
+  .forgot-password-link:hover {
+    text-decoration: underline;
+  }
+}
+
+.forgot-password-link:active {
   text-decoration: underline;
 }
 
@@ -334,16 +340,21 @@ body {
   letter-spacing: 0.5px;
 }
 
-.btn-submit-masuk:hover:not(:disabled),
-.btn-submit-daftar:hover:not(:disabled) {
-  background-color: #FFFFFF;
-  color: #D05756;
-  outline: 1px solid #D05756;
+@media (hover: hover) and (pointer: fine) {
+  .btn-submit-masuk:hover:not(:disabled),
+  .btn-submit-daftar:hover:not(:disabled) {
+    background-color: #FFFFFF;
+    color: #D05756;
+    outline: 1px solid #D05756;
+  }
 }
 
 .btn-submit-masuk:active,
 .btn-submit-daftar:active {
   transform: scale(0.98);
+  background-color: #FFFFFF;
+  color: #D05756;
+  outline: 1px solid #D05756;
 }
 
 .btn-submit-masuk:disabled,
@@ -396,7 +407,13 @@ body {
   transition: background-color 160ms ease;
 }
 
-.btn-google-custom:hover {
+@media (hover: hover) and (pointer: fine) {
+  .btn-google-custom:hover {
+    background-color: #FFFFFF !important;
+  }
+}
+
+.btn-google-custom:active {
   background-color: #FFFFFF !important;
 }
 
@@ -419,8 +436,15 @@ body {
   transition: font-size 220ms ease;
 }
 
-.register-link-wrapper:hover,
-.login-link-wrapper:hover {
+@media (hover: hover) and (pointer: fine) {
+  .register-link-wrapper:hover,
+  .login-link-wrapper:hover {
+    font-size: 14px;
+  }
+}
+
+.register-link-wrapper:active,
+.login-link-wrapper:active {
   font-size: 14px;
 }
 
@@ -498,7 +522,15 @@ body {
     color 160ms ease;
 }
 
-.register-notice-button:hover:not(:disabled) {
+@media (hover: hover) and (pointer: fine) {
+  .register-notice-button:hover:not(:disabled) {
+    background: #ffffff;
+    color: #d05756;
+    outline: 1px solid #d05756;
+  }
+}
+
+.register-notice-button:active:not(:disabled) {
   background: #ffffff;
   color: #d05756;
   outline: 1px solid #d05756;

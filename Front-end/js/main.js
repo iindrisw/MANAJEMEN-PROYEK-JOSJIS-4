@@ -5,9 +5,7 @@ import { initHumberger } from "./hamburger.js";
 import { initProfile } from "./modules/profil.js";
 import { initUbahKataSandi } from "./modules/ubah-katasandi.js";
 import { readViewState } from "./modules/view-state.js";
-import { bindOfflineButtons } from "./modules/status.js";
 
-bindOfflineButtons();
 initHumberger();
 const input = initInput();
 initVoice();

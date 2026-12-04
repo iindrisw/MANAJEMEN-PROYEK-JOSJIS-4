@@ -118,13 +118,29 @@ html.is-restoring-cooking #cooking-mode-screen {
   opacity: 0;
 }
 
-.detail-like:hover .detail-like-default,
 .detail-like.is-active .detail-like-default {
   opacity: 0;
 }
 
-.detail-like:hover .detail-like-active,
 .detail-like.is-active .detail-like-active {
+  opacity: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .detail-like:hover .detail-like-default {
+    opacity: 0;
+  }
+
+  .detail-like:hover .detail-like-active {
+    opacity: 1;
+  }
+}
+
+.detail-like:active .detail-like-default {
+  opacity: 0;
+}
+
+.detail-like:active .detail-like-active {
   opacity: 1;
 }
 
@@ -149,14 +165,27 @@ html.is-restoring-cooking #cooking-mode-screen {
   transition: opacity 40ms ease;
 }
 
-.detail-bookmark:hover:not(:disabled) {
+@media (hover: hover) and (pointer: fine) {
+  .detail-bookmark:hover:not(:disabled) {
+    background-image: url("../assets/figma/bookmark-save.svg");
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: contain;
+  }
+
+  .detail-bookmark:hover:not(:disabled) img {
+    opacity: 0;
+  }
+}
+
+.detail-bookmark:active:not(:disabled) {
   background-image: url("../assets/figma/bookmark-save.svg");
   background-position: center;
   background-repeat: no-repeat;
   background-size: contain;
 }
 
-.detail-bookmark:hover:not(:disabled) img {
+.detail-bookmark:active:not(:disabled) img {
   opacity: 0;
 }
 
@@ -376,12 +405,20 @@ html.is-restoring-recipe-route #detail-feedback {
   transition: background-color 160ms ease, color 160ms ease;
 }
 
-.detail-steps-button:hover {
-  background: var(--white);
-  color: var(--coral);
+@media (hover: hover) and (pointer: fine) {
+  .detail-steps-button:hover {
+    background: var(--white);
+    color: var(--coral);
+  }
+
+  .detail-steps-button:hover:not(:focus-visible) {
+    outline: 1px solid var(--coral);
+  }
 }
 
-.detail-steps-button:hover:not(:focus-visible) {
+.detail-steps-button:active {
+  background: var(--white);
+  color: var(--coral);
   outline: 1px solid var(--coral);
 }
 
@@ -522,11 +559,21 @@ html.is-restoring-recipe-route #detail-feedback {
   z-index: 2;
 }
 
-.bookmark-unavailable-close:hover:not(:disabled) {
+@media (hover: hover) and (pointer: fine) {
+  .bookmark-unavailable-close:hover:not(:disabled) {
+    color: var(--coral);
+  }
+
+  .bookmark-unavailable-close:hover:not(:disabled)::after {
+    background: var(--white);
+  }
+}
+
+.bookmark-unavailable-close:active:not(:disabled) {
   color: var(--coral);
 }
 
-.bookmark-unavailable-close:hover:not(:disabled)::after {
+.bookmark-unavailable-close:active:not(:disabled)::after {
   background: var(--white);
 }
 
@@ -559,7 +606,15 @@ html.is-restoring-recipe-route #detail-feedback {
     color 160ms ease;
 }
 
-.bookmark-unavailable-login:hover:not(:focus-visible) {
+@media (hover: hover) and (pointer: fine) {
+  .bookmark-unavailable-login:hover:not(:focus-visible) {
+    background: var(--white);
+    color: var(--coral);
+    outline: 1px solid var(--coral);
+  }
+}
+
+.bookmark-unavailable-login:active:not(:focus-visible) {
   background: var(--white);
   color: var(--coral);
   outline: 1px solid var(--coral);
@@ -586,8 +641,17 @@ html.is-restoring-recipe-route #detail-feedback {
     color 160ms ease;
 }
 
-.validation-dialog-button:hover:not(:disabled),
-.copy-success-button:hover:not(:disabled) {
+@media (hover: hover) and (pointer: fine) {
+  .validation-dialog-button:hover:not(:disabled),
+  .copy-success-button:hover:not(:disabled) {
+    background: var(--white);
+    color: var(--coral);
+    outline: 1px solid var(--coral);
+  }
+}
+
+.validation-dialog-button:active:not(:disabled),
+.copy-success-button:active:not(:disabled) {
   background: var(--white);
   color: var(--coral);
   outline: 1px solid var(--coral);
@@ -912,12 +976,20 @@ body:has(#recipe-detail:not([hidden])) .recipe-list-scrollbar {
   cursor: pointer;
 }
 
-.mode-memasak-button:hover {
-  background: var(--white);
-  color: var(--coral);
+@media (hover: hover) and (pointer: fine) {
+  .mode-memasak-button:hover {
+    background: var(--white);
+    color: var(--coral);
+  }
+
+  .mode-memasak-button:hover:not(:focus-visible) {
+    outline: 1px solid var(--coral);
+  }
 }
 
-.mode-memasak-button:hover:not(:focus-visible) {
+.mode-memasak-button:active {
+  background: var(--white);
+  color: var(--coral);
   outline: 1px solid var(--coral);
 }
 
@@ -1119,16 +1191,28 @@ body:has(#recipe-detail:not([hidden])) .recipe-list-scrollbar {
   opacity: 0.55;
 }
 
-.cooking-mode-control:not(:disabled):hover {
-  background: var(--white);
-  color: var(--coral);
+@media (hover: hover) and (pointer: fine) {
+  .cooking-mode-control:not(:disabled):hover {
+    background: var(--white);
+    color: var(--coral);
+  }
+
+  .cooking-mode-control:not(:disabled):hover:not(:focus-visible) {
+    outline: 1px solid var(--coral);
+  }
+
+  .cooking-mode-control:not(:disabled):hover img {
+    filter: brightness(0) saturate(100%) invert(43%) sepia(8%) saturate(2827%) hue-rotate(313deg) brightness(90%) contrast(85%);
+  }
 }
 
-.cooking-mode-control:not(:disabled):hover:not(:focus-visible) {
+.cooking-mode-control:not(:disabled):active {
+  background: var(--white);
+  color: var(--coral);
   outline: 1px solid var(--coral);
 }
 
-.cooking-mode-control:not(:disabled):hover img {
+.cooking-mode-control:not(:disabled):active img {
   filter: brightness(0) saturate(100%) invert(43%) sepia(8%) saturate(2827%) hue-rotate(313deg) brightness(90%) contrast(85%);
 }
 
