@@ -41,7 +41,7 @@ export function initGoogleAuth() {
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok || !result.token) {
-        throw new Error(result.message || "Login Google ditolak server.");
+        throw new Error(result.message || "Gagal terhubung dengan Google, silakan coba beberapa saat lagi");
       }
       localStorage.setItem("token", result.token);
       if (result.user) localStorage.setItem("user", JSON.stringify(result.user));

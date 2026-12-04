@@ -1,7 +1,12 @@
 import {
   API_BASE_URL,
 } from "./api.js";
-import { getStatusMessage } from "./status.js";
+import {
+  bindOfflinePage,
+  getStatusMessage,
+  NETWORK_CONNECTION_ERROR_MESSAGE,
+  onNetworkAvailabilityChange,
+} from "./status.js";
 import {
   blockUnsupportedCharacters,
   containsUnsupportedCharacter,
@@ -11,6 +16,8 @@ import {
 } from "./input.js";
 
 document.addEventListener("DOMContentLoaded", () => {
+
+  bindOfflinePage(document.querySelector("#auth-offline-message"));
   const form = document.querySelector("#forgotPasswordForm");
   const emailInput = document.querySelector("#resetEmail");
   const nameInput = document.querySelector("#resetName");
@@ -89,6 +96,12 @@ document.addEventListener("DOMContentLoaded", () => {
     status.hidden = true;
     status.classList.remove("is-success", "is-error");
   }
+
+  onNetworkAvailabilityChange((online) => {
+    if (online && status.textContent === NETWORK_CONNECTION_ERROR_MESSAGE) {
+      clearStatus();
+    }
+  });
 
   function showStatus(message, type = "error") {
     status.textContent = message;

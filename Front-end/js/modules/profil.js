@@ -1,10 +1,16 @@
-import { readViewState, updateViewState } from "./view-state.js";
+import {
+  pushViewState,
+  readViewState,
+  updateViewState,
+} from "./view-state.js";
 import {
   API_BASE_URL,
 } from "./api.js";
 import {
   clearUnavailableStatus,
   getStatusMessage,
+  onNetworkAvailabilityChange,
+  showOfflineStatus,
   showUnavailableStatus,
 } from "./status.js";
 
@@ -41,6 +47,7 @@ export function initProfile() {
   const emailBox = document.querySelector("#profile-email");
   const nameStatus = document.querySelector("#profile-name-status");
   const homeTitle = sectionLabel ? sectionLabel.textContent : "Cari Resep";
+  let profileRequestId = 0;
 
   if (
     !(profileCard instanceof HTMLElement) ||
@@ -180,6 +187,7 @@ export function initProfile() {
   }
 
   async function fetchUserData() {
+    const requestId = ++profileRequestId;
     const token = localStorage.getItem("token");
     if (!token) {
       setProfileView(false);
@@ -196,6 +204,9 @@ export function initProfile() {
       const result = await requestApi("/auth/me", {
         headers: { Authorization: `Bearer ${token}` },
       });
+      if (requestId !== profileRequestId) {
+        return;
+      }
       const user = result.data?.user || result.user || result.data || result;
 
       if (fullnameBox) {
@@ -205,6 +216,9 @@ export function initProfile() {
       if (emailBox) emailBox.textContent = user.email || "-";
       setProfileUnavailable(false);
     } catch (error) {
+      if (requestId !== profileRequestId) {
+        return;
+      }
       console.error("Gagal mengambil profil:", error);
       if (error.status === 401 || error.status === 403) {
         clearAuthState();
@@ -288,11 +302,23 @@ export function initProfile() {
     }
     showNameStatus("");
     setProfileView(true);
-    updateViewState({ view: "profile", recipe: null });
+    pushViewState({ view: "profile", recipe: null });
     void fetchUserData();
   }
 
   window.addEventListener("recipe:navigate-profile", handleProfileNavigation);
+  onNetworkAvailabilityChange((online) => {
+    if (!(profileView instanceof HTMLElement) || profileView.hidden) {
+      return;
+    }
+
+    if (online) {
+      void fetchUserData();
+    } else {
+      profileRequestId += 1;
+      showOfflineStatus(profileCard, profileEmptyState);
+    }
+  });
   window.addEventListener("recipe:navigate-home", () => {
     updateViewState({ view: null });
     setProfileView(false);

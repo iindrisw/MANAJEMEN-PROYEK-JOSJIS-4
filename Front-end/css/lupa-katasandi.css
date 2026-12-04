@@ -99,7 +99,30 @@ a {
   text-align: center;
 }
 
+.reset-offline-message {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 16px;
+  color: #252525;
+  font-size: 14px;
+  line-height: 1.4;
+  opacity: 0.6;
+  text-align: center;
+}
+
+.reset-offline-message[hidden] {
+  display: none;
+}
+
+body.is-offline .reset-form {
+  display: none;
+}
+
 .reset-card {
+  position: relative;
   width: 100%;
   min-height: 644px;
   padding: 54px 16px 76px;

@@ -642,6 +642,10 @@ body:has(#recipe-detail:not([hidden])) .recipe-list-scrollbar {
     padding-bottom: 0;
   }
 
+  .detail-back {
+    left: 16px;
+  }
+
   .detail-recipe-title {
     right: 22px;
     left: 22px;
@@ -888,6 +892,11 @@ body:has(#recipe-detail:not([hidden])) .recipe-list-scrollbar {
 }
 
 @media (max-width: 439px) {
+  .steps-card-header {
+    left: 16px;
+    width: calc(100% - 48px);
+  }
+
   .steps-recipe-title {
     font-size: clamp(24px, 8.18vw, 36px);
   }
@@ -1139,6 +1148,28 @@ body:has(#recipe-detail:not([hidden])) .recipe-list-scrollbar {
     min-height: 100dvh;
   }
 
+  .cooking-mode-back {
+    left: 16px;
+    z-index: 1;
+  }
+
+  .cooking-mode-page-title {
+    right: auto;
+    left: 50%;
+    width: min(316px, calc(100% - 112px));
+    transform: translateX(-50%);
+    pointer-events: none;
+    font-size: clamp(18px, 5.9vw, 26px);
+  }
+
+  .cooking-mode-heading {
+    top: 96px;
+    left: 16px;
+    width: calc(100% - 32px);
+    height: 88px;
+    transform: none;
+  }
+
   .steps-card-content {
     height: calc(100% - 120px);
     overflow-y: auto;
@@ -1158,24 +1189,8 @@ body:has(#recipe-detail:not([hidden])) .recipe-list-scrollbar {
     font-size: clamp(16px, 5vw, 20px);
   }
 
-  .cooking-mode-back {
-    left: 16px;
-  }
-
-  .cooking-mode-page-title {
-    right: 16px;
-    left: 64px;
-    width: auto;
-    font-size: clamp(18px, 5.9vw, 26px);
-  }
-
   .cooking-mode-heading {
-    top: 96px;
-    left: 16px;
-    width: calc(100% - 32px);
-    height: 88px;
     padding: 8px 12px;
-    transform: none;
     font-size: clamp(18px, 5vw, 24px);
     line-height: 1.25;
     overflow-wrap: anywhere;
@@ -1214,9 +1229,10 @@ body:has(#recipe-detail:not([hidden])) .recipe-list-scrollbar {
   }
 
   .cooking-mode-controls {
+    position: absolute;
     top: auto;
     right: 16px;
-    bottom: 20px;
+    bottom: 16px;
     left: 16px;
     width: auto;
     height: 40px;

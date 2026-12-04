@@ -1,10 +1,16 @@
-import { readViewState, updateViewState } from "./view-state.js";
+import {
+  pushViewState,
+  readViewState,
+  updateViewState,
+} from "./view-state.js";
 import {
   API_BASE_URL,
 } from "./api.js";
 import {
+  isNetworkAvailable,
   getStatusMessage,
   NETWORK_CONNECTION_ERROR_MESSAGE,
+  onNetworkAvailabilityChange,
 } from "./status.js";
 import {
   blockUnsupportedCharacters,
@@ -133,7 +139,7 @@ export function initUbahKataSandi() {
   }
 
   function syncNetworkAvailability() {
-    const offline = !navigator.onLine;
+    const offline = !isNetworkAvailable();
     if (passwordDialog instanceof HTMLDialogElement) {
       passwordDialog.classList.toggle("is-offline", offline);
     }
@@ -168,7 +174,7 @@ export function initUbahKataSandi() {
 
   async function handlePasswordSubmit(event) {
     event.preventDefault();
-    if (!navigator.onLine) {
+    if (!isNetworkAvailable()) {
       syncNetworkAvailability();
       return;
     }
@@ -278,7 +284,7 @@ export function initUbahKataSandi() {
       }
     }
     syncNetworkAvailability();
-    updateViewState({ panel: "password" });
+    pushViewState({ panel: "password" });
     if (
       passwordCurrentInput instanceof HTMLInputElement &&
       !passwordCurrentInput.disabled
@@ -295,8 +301,7 @@ export function initUbahKataSandi() {
 
   window.addEventListener("recipe:navigate-home", closePasswordPanel);
   window.addEventListener("recipe:navigate-saved", closePasswordPanel);
-  window.addEventListener("offline", syncNetworkAvailability);
-  window.addEventListener("online", syncNetworkAvailability);
+  onNetworkAvailabilityChange(syncNetworkAvailability);
   syncNetworkAvailability();
 
   btnChangePassword?.addEventListener("click", () => {

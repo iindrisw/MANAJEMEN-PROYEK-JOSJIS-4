@@ -1,7 +1,11 @@
 import { createRecipeCard, renderPagination } from "./recipe-view.js";
 import { renderRecipeDetail } from "./recipe-detail.js";
 import { initFilters } from "./filters.js";
-import { readViewState, updateViewState } from "./view-state.js";
+import {
+  pushViewState,
+  readViewState,
+  updateViewState,
+} from "./view-state.js";
 import { API_BASE_URL } from "./api.js";
 import { trackButtonClick, trackEvent } from "./analytics.js";
 import {
@@ -283,6 +287,7 @@ export function initInput() {
   const searchPanel = document.querySelector(".search-panel");
   const recipeContent = document.querySelector(".recipe-content");
   const detailScreen = document.querySelector("#recipe-detail");
+  const profileScreen = document.querySelector("#view-profile");
   const detailTitle = document.querySelector("#detail-recipe-title");
   const detailFeedback = document.querySelector("#detail-feedback");
   const detailBackButton = document.querySelector("#detail-back");
@@ -385,6 +390,7 @@ export function initInput() {
   let activeRecipeCard = null;
   let activeAvailableIngredients = [];
   let isSavedViewActive = false;
+  let preserveRecipeListOnOffline = false;
   let previousAdditionalSeparatorCount = 0;
   let previousScrollPosition = 0;
   let isCopyingMissingList = false;
@@ -528,6 +534,21 @@ export function initInput() {
     networkStatus,
     emptyState,
     isHomeListVisible,
+    onGoHomeOffline: () => {
+      if (
+        profileScreen instanceof HTMLElement &&
+        !profileScreen.hidden
+      ) {
+        return;
+      }
+
+      preserveRecipeListOnOffline = true;
+      try {
+        window.dispatchEvent(new Event("recipe:navigate-home"));
+      } finally {
+        preserveRecipeListOnOffline = false;
+      }
+    },
     onHomeOnline: () => void loadRecipes(currentSearch, currentPage),
     getActiveRecipe: () => activeRecipe,
     getActiveRecipeCard: () => activeRecipeCard,
@@ -554,7 +575,7 @@ export function initInput() {
       stepsDialog.hidden = true;
     }
     window.scrollTo(0, previousScrollPosition);
-    if (shouldRefreshMostLiked) {
+    if (shouldRefreshMostLiked && !preserveRecipeListOnOffline) {
       void loadRecipes(null);
     }
     if (isSavedViewActive) {
@@ -621,7 +642,11 @@ export function initInput() {
     }
 
     activeRecipeCard = card;
-    updateViewState(restore ? { recipe: recipeId } : { recipe: recipeId, screen: null });
+    if (restore) {
+      updateViewState({ recipe: recipeId });
+    } else {
+      pushViewState({ recipe: recipeId, screen: null });
+    }
 
     const titleFromCard =
       card.dataset.recipeTitle ||

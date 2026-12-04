@@ -36,7 +36,7 @@ export function readViewState() {
  *   - screen bukan "cooking" -> step dihapus
  *   - view bukan "profile"   -> panel dihapus
  */
-export function updateViewState(patch) {
+function writeViewState(patch, method) {
   try {
     const url = new URL(window.location.href);
     for (const [key, value] of Object.entries(patch)) {
@@ -56,9 +56,19 @@ export function updateViewState(patch) {
     if (params.get("screen") !== "cooking") params.delete("step");
     if (params.get("view") !== "profile") params.delete("panel");
 
-    history.replaceState(null, "", url);
+    if (url.href !== window.location.href) {
+      history[method](null, "", url);
+    }
   } catch (error) {
     // History API bisa ditolak (mis. dibuka lewat file://). Tidak fatal.
     console.warn("Tidak dapat memperbarui URL tampilan:", error);
   }
+}
+
+export function updateViewState(patch) {
+  writeViewState(patch, "replaceState");
+}
+
+export function pushViewState(patch) {
+  writeViewState(patch, "pushState");
 }

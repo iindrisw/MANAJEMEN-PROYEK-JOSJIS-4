@@ -1,5 +1,5 @@
 import { releaseWakeLock, requestWakeLock } from "./wakelock.js";
-import { updateViewState } from "./view-state.js";
+import { pushViewState, updateViewState } from "./view-state.js";
 
 export function setupLangkahMemasak(recipe, detailScreen) {
   const stepsScreen = document.querySelector("#recipe-steps-screen");
@@ -129,7 +129,11 @@ export function setupLangkahMemasak(recipe, detailScreen) {
     detailScreen.hidden = true;
     stepsContent.scrollTop = 0;
     window.scrollTo(0, 0);
-    updateViewState({ screen: "steps" });
+    if (showLoading) {
+      pushViewState({ screen: "steps" });
+    } else {
+      updateViewState({ screen: "steps" });
+    }
 
     if (!showLoading) {
       renderScrollableSteps();
@@ -194,6 +198,9 @@ export function setupLangkahMemasak(recipe, detailScreen) {
   function openCookingMode(startIndex, showLoading = true) {
     currentStepIndex = startIndex;
     const renderToken = ++cookingRenderToken;
+    if (showLoading) {
+      pushViewState({ screen: "cooking", step: currentStepIndex + 1 });
+    }
     if (stepsScreen.getAttribute("aria-busy") === "true") {
       stepsRenderToken += 1;
       renderScrollableSteps();

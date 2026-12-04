@@ -1,9 +1,13 @@
 import { createRecipeCard, renderPagination } from "./recipe-view.js";
-import { readViewState, updateViewState } from "./view-state.js";
+import {
+  pushViewState,
+  readViewState,
+  updateViewState,
+} from "./view-state.js";
 import {
   API_BASE_URL,
 } from "./api.js";
-import { getStatusMessage } from "./status.js";
+import { getStatusMessage, onNetworkAvailabilityChange } from "./status.js";
 
 const ITEMS_PER_PAGE = 6;
 
@@ -269,7 +273,7 @@ export function initHalamanSimpan() {
 
     // 2. Jika user terautentikasi, tampilkan view halaman simpan
     setSavedView(true);
-    updateViewState({ view: "saved", recipe: null });
+    pushViewState({ view: "saved", recipe: null });
     searchInput.value = "";
     currentSearchQuery = "";
     currentPage = 1;
@@ -283,6 +287,11 @@ export function initHalamanSimpan() {
   });
   window.addEventListener("recipe:saved-refresh", () => {
     if (!savedScreen.hidden) {
+      void loadSavedRecipes();
+    }
+  });
+  onNetworkAvailabilityChange((online) => {
+    if (online && !savedScreen.hidden) {
       void loadSavedRecipes();
     }
   });
