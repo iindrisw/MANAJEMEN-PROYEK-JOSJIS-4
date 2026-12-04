@@ -217,7 +217,7 @@ function setupRecipeListScrollbar(scrollbar) {
     window.scrollTo(
       0,
       dragStartScrollTop +
-        ((event.clientY - dragStartY) / thumbTravel) * scrollRange,
+        ((event.clientY - dragStartY) / (thumbTravel || 1)) * scrollRange,
     );
   }
 
@@ -436,18 +436,22 @@ export function initInput() {
   );
 
   function applyAnonymousLikeState(recipe) {
-    const isLiked =
-      localStorage.getItem(`anonymous-recipe-like-${recipe.id_resep}`) === "true";
-    const serverIsLiked = recipe.sudah_like === true;
-    const likeAdjustment = Number(isLiked) - Number(serverIsLiked);
+    const storedValue = localStorage.getItem(
+      `anonymous-recipe-like-${recipe.id_resep}`,
+    );
+    if (storedValue === null) {
+      return {
+        ...recipe,
+        sudah_like: recipe.sudah_like === true,
+        jumlah_like: Math.max(0, Number(recipe.jumlah_like) || 0),
+      };
+    }
 
+    const isLiked = storedValue === "true";
     return {
       ...recipe,
       sudah_like: isLiked,
-      jumlah_like: Math.max(
-        0,
-        (Number(recipe.jumlah_like) || 0) + likeAdjustment,
-      ),
+      jumlah_like: Math.max(0, Number(recipe.jumlah_like) || 0),
     };
   }
 
@@ -460,7 +464,7 @@ export function initInput() {
     if (!countLabel || !likeBadge) {
       return;
     }
-    const count = Number(recipe.jumlah_like) || 0;
+    const count = Math.max(0, Number(recipe.jumlah_like) || 0);
     countLabel.textContent = String(count);
     likeBadge.setAttribute("aria-label", `${count} suka`);
   }
@@ -693,11 +697,25 @@ export function initInput() {
 
     isLikeSubmitting = true;
     const previousRecipe = activeRecipe;
+    const recipeId = String(previousRecipe.id_resep);
+    const guestLikeKey = `anonymous-recipe-like-${recipeId}`;
+    const previousGuestLike = localStorage.getItem(guestLikeKey);
     const token = localStorage.getItem("token");
     const wasLiked = previousRecipe.sudah_like === true;
     const isLiked = !wasLiked;
-    const recipeId = String(previousRecipe.id_resep);
-    const guestLikeKey = `anonymous-recipe-like-${recipeId}`;
+    const prevCount = Math.max(0, Number(previousRecipe.jumlah_like) || 0);
+    const optimisticCount = isLiked ? prevCount + 1 : Math.max(0, prevCount - 1);
+
+    activeRecipe = {
+      ...previousRecipe,
+      sudah_like: isLiked,
+      jumlah_like: optimisticCount,
+    };
+    if (!token) {
+      localStorage.setItem(guestLikeKey, String(isLiked));
+    }
+    renderRecipeDetail(activeRecipe, activeAvailableIngredients);
+    updateRecipeCardLikeCount(activeRecipe);
 
     try {
       const headers = {};
@@ -715,17 +733,38 @@ export function initInput() {
         throw new Error(result.message || "Aksi resep gagal.");
       }
 
+      const confirmedLiked =
+        typeof result.sudah_like === "boolean" ? result.sudah_like : isLiked;
+      const hasServerCount =
+        typeof result.jumlah_like === "number" ||
+        (typeof result.jumlah_like === "string" &&
+          result.jumlah_like.trim() !== "" &&
+          Number.isFinite(Number(result.jumlah_like)));
+      const confirmedCount = hasServerCount
+        ? Math.max(0, Number(result.jumlah_like))
+        : optimisticCount;
+
       activeRecipe = {
-        ...previousRecipe,
-        sudah_like: result.sudah_like === true,
-        jumlah_like: Number(result.jumlah_like) || 0,
+        ...activeRecipe,
+        sudah_like: confirmedLiked,
+        jumlah_like: confirmedCount,
       };
       if (!token) {
-        localStorage.setItem(guestLikeKey, String(activeRecipe.sudah_like));
+        localStorage.setItem(guestLikeKey, String(confirmedLiked));
       }
       renderRecipeDetail(activeRecipe, activeAvailableIngredients);
       updateRecipeCardLikeCount(activeRecipe);
     } catch (error) {
+      activeRecipe = previousRecipe;
+      if (!token) {
+        if (previousGuestLike === null) {
+          localStorage.removeItem(guestLikeKey);
+        } else {
+          localStorage.setItem(guestLikeKey, previousGuestLike);
+        }
+      }
+      renderRecipeDetail(activeRecipe, activeAvailableIngredients);
+      updateRecipeCardLikeCount(activeRecipe);
       setDetailFeedback(error.message);
     } finally {
       isLikeSubmitting = false;

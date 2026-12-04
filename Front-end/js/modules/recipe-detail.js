@@ -165,6 +165,10 @@ export function renderRecipeDetail(
   availableIngredientNames = [],
   restoreState = null,
 ) {
+  if (!recipe || typeof recipe !== "object") {
+    return;
+  }
+
   const recipeTitle = document.querySelector("#detail-recipe-title");
   const missingSection = document.querySelector("#detail-missing-section");
   const missingTitle = document.querySelector("#detail-missing-title");
@@ -233,7 +237,9 @@ export function renderRecipeDetail(
   detailScreen.classList.toggle("has-availability", hasAvailabilityComparison);
 
   if (unavailable.length > 0) {
-    missingList.replaceChildren(...unavailable.map(createIngredientItem));
+    missingList.replaceChildren(
+      ...unavailable.map((ingredient, index) => createIngredientItem(ingredient, index)),
+    );
   } else if (hasAvailabilityComparison) {
     showEmptyMessage(missingList, "Semua bahan resep sudah tersedia.");
   } else {
@@ -250,10 +256,13 @@ export function renderRecipeDetail(
     showEmptyMessage(availableList, "Data bahan belum tersedia untuk resep ini.");
   }
 
+  const isLiked = recipe.sudah_like === true;
+  const isSaved = recipe.sudah_simpan === true;
+
   for (const [button, isSelected, selectedLabel, defaultLabel] of [
-    [likeButton, recipe.sudah_like === true, "Batal sukai resep", "Sukai resep"],
-    [stepsLikeButton, recipe.sudah_like === true, "Batal sukai resep", "Sukai resep"],
-    [bookmarkButton, recipe.sudah_simpan === true, "Hapus dari tersimpan", "Simpan resep"],
+    [likeButton, isLiked, "Batal sukai resep", "Sukai resep"],
+    [stepsLikeButton, isLiked, "Batal sukai resep", "Sukai resep"],
+    [bookmarkButton, isSaved, "Hapus dari tersimpan", "Simpan resep"],
   ]) {
     button.setAttribute("aria-pressed", String(isSelected));
     button.setAttribute("aria-label", isSelected ? selectedLabel : defaultLabel);
@@ -261,7 +270,6 @@ export function renderRecipeDetail(
 
     if (button === bookmarkButton) {
       const bookmarkImage = button.querySelector("img");
-
       if (bookmarkImage) {
         bookmarkImage.src = isSelected
           ? "assets/figma/bookmark-save.svg"
