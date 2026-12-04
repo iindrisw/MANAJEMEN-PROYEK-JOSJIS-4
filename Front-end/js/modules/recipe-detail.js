@@ -1,176 +1,16 @@
-import { createRecipeCard, renderPagination } from "./recipe-view.js";
-import { renderRecipeDetail } from "./recipe-detail.js";
-import { initFilters } from "./filters.js";
-import { readViewState, updateViewState } from "./view-state.js";
-import { API_BASE_URL } from "./api.js";
-import { trackButtonClick, trackEvent } from "./analytics.js";
-import {
-  bindRecipeOfflineStatus,
-  clearUnavailableStatus,
-  ensureOnline,
-  showListErrorStatus,
-  showUnavailableStatus,
-} from "./status.js";
+import { setupLangkahMemasak } from "./langkah-memasak.js";
 
-const UNSUPPORTED_CHARACTER_PATTERN = /[^\x00-\x7F]/;
-const EMOJI_PATTERN =
-  /[\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Modifier}\u200D\uFE0E\uFE0F\u20E3]/gu;
+let refreshDetailScrollbar;
 
-export const EMAIL_ERROR_MESSAGE =
-  "Format email tidak sesuai (contoh: madinatul@gmail.com)";
-export const PASSWORD_ERROR_MESSAGE =
-  "Kata sandi harus terdiri dari 8 hingga 64 karakter dan harus mengandung kombinasi huruf dan angka";
-
-export function containsUnsupportedCharacter(value) {
-  return UNSUPPORTED_CHARACTER_PATTERN.test(value);
-}
-
-export function containsUnsupportedEmailCharacter(value) {
-  return (
-    containsUnsupportedCharacter(value) ||
-    /(?:^|[.@])xn--[a-z0-9-]+/i.test(value)
-  );
-}
-
-export function sanitizeEmailUnsupportedCharacters(value) {
-  return sanitizeUnsupportedCharacters(value);
-}
-
-export function sanitizeUnsupportedCharacters(value) {
-  return value
-    .replace(EMOJI_PATTERN, "")
-    .replace(/[^\x00-\x7F]/g, "");
-}
-
-export function blockUnsupportedCharacters(
-  input,
-  {
-    message,
-    setError,
-    clearError,
-    isEmailIdentifier = false,
-    requireEmailMarker = false,
-  },
-) {
-  const insertCleanedText = (text) => {
-    const cleanedText = sanitizeUnsupportedCharacters(text);
-    if (input.type === "email") {
-      input.value = `${input.value}${cleanedText}`;
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-      return;
-    }
-
-    const start = input.selectionStart ?? input.value.length;
-    const end = input.selectionEnd ?? start;
-    input.setRangeText(cleanedText, start, end, "end");
-  };
-
-  const rejectBeforeInput = (event) => {
-    if (!event.inputType?.startsWith("insert")) return;
-    if (!event.data) return;
-    const hasUnsupportedData = isEmailIdentifier
-      ? containsUnsupportedEmailCharacter(event.data)
-      : containsUnsupportedCharacter(event.data);
-    if (!hasUnsupportedData) return;
-
-    const candidate = `${input.value}${event.data}`;
-    if (requireEmailMarker && !candidate.includes("@")) return;
-
-    const cleanedText = sanitizeUnsupportedCharacters(event.data);
-    event.preventDefault();
-    if (!cleanedText) {
-      return;
-    }
-    insertCleanedText(cleanedText);
-  };
-
-  const rejectPaste = (event) => {
-    const pastedText = event.clipboardData?.getData("text") || "";
-    const hasUnsupportedText = isEmailIdentifier
-      ? containsUnsupportedEmailCharacter(pastedText)
-      : containsUnsupportedCharacter(pastedText);
-    if (!hasUnsupportedText) return;
-
-    const candidate = `${input.value}${pastedText}`;
-    if (requireEmailMarker && !candidate.includes("@")) return;
-
-    event.preventDefault();
-    if (!sanitizeUnsupportedCharacters(pastedText)) {
-      return;
-    }
-    insertCleanedText(pastedText);
-  };
-
-  input.addEventListener("beforeinput", rejectBeforeInput);
-  input.addEventListener("paste", rejectPaste);
-  input.addEventListener("input", () => {
-    if (requireEmailMarker && !input.value.includes("@")) {
-      clearError();
-      return;
-    }
-
-    const cleanedValue = isEmailIdentifier
-      ? sanitizeEmailUnsupportedCharacters(input.value)
-      : sanitizeUnsupportedCharacters(input.value);
-    if (cleanedValue !== input.value) {
-      input.value = cleanedValue;
-    }
-    clearError();
-  });
-  input.addEventListener("change", () => {
-    const cleanedValue = isEmailIdentifier
-      ? sanitizeEmailUnsupportedCharacters(input.value)
-      : sanitizeUnsupportedCharacters(input.value);
-    if (cleanedValue !== input.value) {
-      input.value = cleanedValue;
-    }
-    clearError();
-  });
-}
-
-const MAX_ADDITIONAL_INGREDIENTS = 5;
-const MAX_TOTAL_INGREDIENTS = 6;
-const DESKTOP_API_PAGES_PER_DISPLAY_PAGE = 4;
-
-function getIngredients(value) {
-  return value
-    .split(/[,.;\n]+/)
-    .map((ingredient) => ingredient.trim().toLocaleLowerCase("id"))
-    .filter(Boolean);
-}
-
-async function fetchRecipes(endpoint, params = {}) {
-  const url = new URL(`${API_BASE_URL}/${endpoint}`);
-  for (const [key, value] of Object.entries(params)) {
-    url.searchParams.set(key, value);
-  }
-
-  const token = localStorage.getItem("token");
-  let response = await fetch(url, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
-  });
-
-  if (response.status === 401 && token) {
-    localStorage.removeItem("token");
-    response = await fetch(url);
-  }
-
-  const result = await response.json();
-  if (!response.ok || result.status === "error") {
-    throw new Error(result.message || "Permintaan resep gagal.");
-  }
-  return result;
-}
-
-function setupRecipeListScrollbar(scrollbar) {
-  const scrollArea = document.scrollingElement;
-  if (!scrollArea) {
-    throw new Error("Area gulir daftar resep tidak ditemukan.");
+function setupDetailScrollbar(scrollArea, scrollbar) {
+  if (refreshDetailScrollbar) {
+    refreshDetailScrollbar();
+    return;
   }
 
   const thumbStart = Number.parseFloat(getComputedStyle(scrollbar).top);
   if (!Number.isFinite(thumbStart)) {
-    throw new Error("Posisi scrollbar daftar resep tidak valid.");
+    throw new Error("Posisi scrollbar detail resep tidak valid.");
   }
 
   let dragStartY = 0;
@@ -178,9 +18,9 @@ function setupRecipeListScrollbar(scrollbar) {
   let isDragging = false;
 
   function updateThumb() {
-    const viewportHeight = window.innerHeight;
-    const scrollRange = scrollArea.scrollHeight - viewportHeight;
-    const trackHeight = Math.max(0, viewportHeight - thumbStart);
+    const scrollRange = scrollArea.scrollHeight - scrollArea.clientHeight;
+    const trackEnd = scrollArea.clientHeight;
+    const trackHeight = Math.max(0, trackEnd - thumbStart);
 
     if (scrollRange <= 0 || trackHeight <= 0) {
       scrollbar.hidden = true;
@@ -189,13 +29,13 @@ function setupRecipeListScrollbar(scrollbar) {
 
     const thumbHeight = Math.min(
       trackHeight,
-      Math.max(24, (trackHeight * viewportHeight) / scrollArea.scrollHeight),
+      Math.max(24, (trackHeight * scrollArea.clientHeight) / scrollArea.scrollHeight),
     );
     const thumbTravel = trackHeight - thumbHeight;
-    const scrollProgress = window.scrollY / scrollRange;
+    const scrollProgress = scrollArea.scrollTop / scrollRange;
 
     scrollbar.hidden = false;
-    scrollbar.style.top = `${thumbStart + thumbTravel * scrollProgress}px`;
+    scrollbar.style.top = `${scrollArea.scrollTop + thumbStart + thumbTravel * scrollProgress}px`;
     scrollbar.style.height = `${thumbHeight}px`;
     scrollbar.setAttribute("aria-valuenow", String(Math.round(scrollProgress * 100)));
   }
@@ -205,27 +45,27 @@ function setupRecipeListScrollbar(scrollbar) {
       return;
     }
 
-    const viewportHeight = window.innerHeight;
-    const scrollRange = scrollArea.scrollHeight - viewportHeight;
-    const trackHeight = Math.max(0, viewportHeight - thumbStart);
-    const thumbTravel = Math.max(0, trackHeight - scrollbar.offsetHeight);
+    const scrollRange = scrollArea.scrollHeight - scrollArea.clientHeight;
+    const trackEnd = scrollArea.clientHeight;
+    const trackHeight = Math.max(0, trackEnd - thumbStart);
+    const thumbHeight = scrollbar.offsetHeight;
+    const thumbTravel = Math.max(0, trackHeight - thumbHeight);
+    const scale = scrollArea.getBoundingClientRect().height / scrollArea.clientHeight;
 
-    if (scrollRange <= 0 || thumbTravel <= 0) {
+    if (scrollRange <= 0 || thumbTravel <= 0 || scale <= 0) {
       return;
     }
 
-    window.scrollTo(
-      0,
+    scrollArea.scrollTop =
       dragStartScrollTop +
-        ((event.clientY - dragStartY) / thumbTravel) * scrollRange,
-    );
+      ((event.clientY - dragStartY) / (thumbTravel * scale)) * scrollRange;
   }
 
   function finishDragging() {
     isDragging = false;
   }
 
-  window.addEventListener("scroll", updateThumb, { passive: true });
+  scrollArea.addEventListener("scroll", updateThumb, { passive: true });
   window.addEventListener("resize", updateThumb);
   scrollbar.addEventListener("pointerdown", (event) => {
     if (event.button !== 0 || scrollbar.hidden) {
@@ -235,34 +75,34 @@ function setupRecipeListScrollbar(scrollbar) {
     event.preventDefault();
     isDragging = true;
     dragStartY = event.clientY;
-    dragStartScrollTop = window.scrollY;
+    dragStartScrollTop = scrollArea.scrollTop;
     scrollbar.setPointerCapture(event.pointerId);
   });
   scrollbar.addEventListener("pointermove", moveThumb);
   scrollbar.addEventListener("pointerup", finishDragging);
   scrollbar.addEventListener("pointercancel", finishDragging);
   scrollbar.addEventListener("keydown", (event) => {
-    const pageStep = Math.max(24, window.innerHeight * 0.9);
+    const pageStep = Math.max(24, scrollArea.clientHeight * 0.9);
     const lineStep = 32;
 
     switch (event.key) {
       case "ArrowUp":
-        window.scrollBy(0, -lineStep);
+        scrollArea.scrollTop -= lineStep;
         break;
       case "ArrowDown":
-        window.scrollBy(0, lineStep);
+        scrollArea.scrollTop += lineStep;
         break;
       case "PageUp":
-        window.scrollBy(0, -pageStep);
+        scrollArea.scrollTop -= pageStep;
         break;
       case "PageDown":
-        window.scrollBy(0, pageStep);
+        scrollArea.scrollTop += pageStep;
         break;
       case "Home":
-        window.scrollTo(0, 0);
+        scrollArea.scrollTop = 0;
         break;
       case "End":
-        window.scrollTo(0, scrollArea.scrollHeight);
+        scrollArea.scrollTop = scrollArea.scrollHeight;
         break;
       default:
         return;
@@ -271,997 +111,172 @@ function setupRecipeListScrollbar(scrollbar) {
     event.preventDefault();
   });
 
+  refreshDetailScrollbar = updateThumb;
   updateThumb();
-  return updateThumb;
 }
 
-export function initInput() {
-  const recipeSearchForm = document.querySelector("#recipe-search");
-  const ingredientSearchForm = document.querySelector("#ingredient-search");
-  const recipeGrid = document.querySelector("#recipe-grid");
-  const recipeListScrollbar = document.querySelector(".recipe-list-scrollbar");
-  const searchPanel = document.querySelector(".search-panel");
-  const recipeContent = document.querySelector(".recipe-content");
-  const detailScreen = document.querySelector("#recipe-detail");
-  const detailTitle = document.querySelector("#detail-recipe-title");
-  const detailFeedback = document.querySelector("#detail-feedback");
-  const detailBackButton = document.querySelector("#detail-back");
-  const detailLikeButton = document.querySelector("#detail-like");
-  const detailBookmarkButton = document.querySelector("#detail-bookmark");
+function normalizeIngredient(value) {
+  return String(value || "")
+    .toLocaleLowerCase("id")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+}
+
+function createIngredientItem(ingredient, index) {
+  const item = document.createElement("li");
+  const number = document.createElement("span");
+  const text = document.createElement("span");
+  number.textContent = `${index + 1}.`;
+  text.className = "detail-ingredient-text";
+  text.textContent = ingredient.takaran || ingredient.nama_bahan || "Bahan";
+  item.append(number, text);
+  if (ingredient.is_bumbu_dasar) {
+    const note = document.createElement("span");
+    note.className = "detail-ingredient-note";
+    note.textContent = " (bumbu dasar)";
+    text.append(note);
+  }
+  return item;
+}
+
+function showEmptyMessage(list, message) {
+  const item = document.createElement("li");
+  item.className = "detail-list-empty";
+  item.textContent = message;
+  list.replaceChildren(item);
+}
+
+function fitTitleFontSize(element, maxSize, minSize) {
+  for (let fontSize = maxSize; fontSize >= minSize; fontSize -= 1) {
+    element.style.fontSize = `${fontSize}px`;
+    if (
+      element.scrollHeight <= element.clientHeight + 1 &&
+      element.scrollWidth <= element.clientWidth + 1
+    ) {
+      return;
+    }
+  }
+}
+
+export function renderRecipeDetail(
+  recipe,
+  availableIngredientNames = [],
+  restoreState = null,
+) {
+  const recipeTitle = document.querySelector("#detail-recipe-title");
+  const missingSection = document.querySelector("#detail-missing-section");
+  const missingTitle = document.querySelector("#detail-missing-title");
+  const missingList = document.querySelector("#detail-missing-list");
+  const availableTitle = document.querySelector("#detail-available-title");
+  const availableList = document.querySelector("#detail-available-list");
+  const likeButton = document.querySelector("#detail-like");
+  const bookmarkButton = document.querySelector("#detail-bookmark");
+  const stepsList = document.querySelector("#recipe-steps-list");
+  const stepsRecipeTitle = document.querySelector("#steps-recipe-title");
   const stepsLikeButton = document.querySelector("#steps-like");
-  const detailStepsButton = document.querySelector("#detail-steps");
-  const stepsDialog = document.querySelector("#recipe-steps-screen");
-  const copySuccessDialog = document.querySelector("#copy-success-dialog");
-  const copySuccessClose = document.querySelector("#copy-success-close");
-  const networkStatus = document.querySelector("#network-status");
-  const emptyState = document.querySelector("#empty-state");
-  const pagination = document.querySelector(".pagination");
-  const ingredientCount = document.querySelector("#ingredient-count");
-  const filterButton = document.querySelector("#filter-button");
-  const ingredientSearchButton = ingredientSearchForm?.querySelector(
-    'button[type="submit"]',
-  );
-  const validationDialog = document.querySelector("#validation-dialog");
-  const validationMessage = document.querySelector("#validation-message");
-  const validationDialogButton = validationDialog?.querySelector("button");
-  const bookmarkUnavailableDialog = document.querySelector(
-    "#bookmark-unavailable-dialog",
-  );
-  const bookmarkUnavailableClose = document.querySelector(
-    "#bookmark-unavailable-close",
-  );
-  const bookmarkSuccessDialog = document.querySelector(
-    "#bookmark-success-dialog",
-  );
-  const bookmarkSuccessMessage = document.querySelector(
-    "#bookmark-success-message",
-  );
-  const bookmarkSuccessClose = document.querySelector(
-    "#bookmark-success-close",
-  );
+  const feedback = document.querySelector("#detail-feedback");
+  const detailScreen = document.querySelector("#recipe-detail");
+  const detailScrollbar = document.querySelector(".detail-scrollbar");
 
   if (
-    !(recipeSearchForm instanceof HTMLFormElement) ||
-    !(ingredientSearchForm instanceof HTMLFormElement) ||
-    !(recipeGrid instanceof HTMLElement) ||
-    !(recipeListScrollbar instanceof HTMLImageElement) ||
-    !(searchPanel instanceof HTMLElement) ||
-    !(recipeContent instanceof HTMLElement) ||
-    !(detailScreen instanceof HTMLElement) ||
-    !(detailTitle instanceof HTMLElement) ||
-    !(detailFeedback instanceof HTMLElement) ||
-    !(detailBackButton instanceof HTMLButtonElement) ||
-    !(detailLikeButton instanceof HTMLButtonElement) ||
-    !(detailBookmarkButton instanceof HTMLButtonElement) ||
+    !(recipeTitle instanceof HTMLElement) ||
+    !(missingSection instanceof HTMLElement) ||
+    !(missingTitle instanceof HTMLElement) ||
+    !(missingList instanceof HTMLUListElement) ||
+    !(availableTitle instanceof HTMLElement) ||
+    !(availableList instanceof HTMLUListElement) ||
+    !(likeButton instanceof HTMLButtonElement) ||
+    !(bookmarkButton instanceof HTMLButtonElement) ||
+    !(stepsList instanceof HTMLOListElement) ||
+    !(stepsRecipeTitle instanceof HTMLElement) ||
     !(stepsLikeButton instanceof HTMLButtonElement) ||
-    !(detailStepsButton instanceof HTMLButtonElement) ||
-    !(stepsDialog instanceof HTMLElement) ||
-    !(copySuccessDialog instanceof HTMLDialogElement) ||
-    !(copySuccessClose instanceof HTMLButtonElement) ||
-    !(networkStatus instanceof HTMLElement) ||
-    !(emptyState instanceof HTMLElement) ||
-    !(pagination instanceof HTMLElement) ||
-    !(ingredientCount instanceof HTMLElement) ||
-    !(filterButton instanceof HTMLButtonElement) ||
-    !(ingredientSearchButton instanceof HTMLButtonElement) ||
-    !(validationDialog instanceof HTMLDialogElement) ||
-    !(validationMessage instanceof HTMLElement) ||
-    !(validationDialogButton instanceof HTMLButtonElement) ||
-    !(bookmarkUnavailableDialog instanceof HTMLDialogElement) ||
-    !(bookmarkUnavailableClose instanceof HTMLButtonElement) ||
-    !(bookmarkSuccessDialog instanceof HTMLDialogElement) ||
-    !(bookmarkSuccessMessage instanceof HTMLElement) ||
-    !(bookmarkSuccessClose instanceof HTMLButtonElement)
+    !(feedback instanceof HTMLElement) ||
+    !(detailScreen instanceof HTMLElement) ||
+    !(detailScrollbar instanceof HTMLImageElement)
   ) {
-    throw new Error("Elemen pencarian atau dialog validasi tidak ditemukan.");
+    throw new Error("Elemen tampilan detail resep tidak ditemukan.");
   }
 
-  const updateRecipeListScrollbar = setupRecipeListScrollbar(recipeListScrollbar);
+  const stepsScreens = setupLangkahMemasak(recipe, detailScreen);
 
-  const mainIngredientInput = ingredientSearchForm.elements.namedItem("bahan-utama");
-  const additionalIngredientsInput =
-    ingredientSearchForm.elements.namedItem("bahan-tambahan");
-  const recipeQueryInput = recipeSearchForm.elements.namedItem("resep");
-
-  if (
-    !(mainIngredientInput instanceof HTMLInputElement) ||
-    !(additionalIngredientsInput instanceof HTMLInputElement) ||
-    !(recipeQueryInput instanceof HTMLInputElement)
-  ) {
-    throw new Error("Elemen input pencarian tidak valid.");
-  }
-
-  let currentSearch = null;
-  const desktopRecipeMedia = window.matchMedia("(min-width: 1024px)");
-  let currentPage = 1;
-  let totalApiPages = 1;
-  let apiPagesPerDisplayPage = desktopRecipeMedia.matches
-    ? DESKTOP_API_PAGES_PER_DISPLAY_PAGE
-    : 1;
-  let submittedSearchValues = null;
-  let latestRequestId = 0;
-  let latestDetailRequestId = 0;
-  let activeRecipe = null;
-  let activeRecipeCard = null;
-  let activeAvailableIngredients = [];
-  let isSavedViewActive = false;
-  let previousAdditionalSeparatorCount = 0;
-  let previousScrollPosition = 0;
-  let isCopyingMissingList = false;
-  let lastMissingListCopyAt = 0;
-  let hasShownMultiRecipeWarning = false;
-
-  const filters = initFilters(() => {
-    trackEvent("FILTER_APPLIED", {
-      filters: filters.getSelectedFilters(),
-    });
-    void loadRecipes(currentSearch);
-  });
-
-  function getCurrentSearchValues() {
-    return {
-      mainIngredient: mainIngredientInput.value.trim(),
-      additionalIngredients: additionalIngredientsInput.value.trim(),
-      recipeQuery: recipeQueryInput.value.trim(),
-    };
-  }
-
-  function updateFilterButtonState() {
-    const currentValues = getCurrentSearchValues();
-    const hasUnsubmittedInput =
-      Object.values(currentValues).some(Boolean) &&
-      (!submittedSearchValues ||
-        Object.keys(currentValues).some(
-          (key) => currentValues[key] !== submittedSearchValues[key],
-        ));
-    filterButton.disabled = hasUnsubmittedInput;
-  }
-
-  function showValidationDialog(message) {
-    validationMessage.textContent = message;
-    if (!validationDialog.open) {
-      validationDialog.showModal();
-    }
-  }
-
-  validationDialogButton.addEventListener("click", () => {
-    validationDialog.close();
-  });
-  copySuccessClose.addEventListener("click", () => copySuccessDialog.close());
-  bookmarkUnavailableClose.addEventListener("click", () =>
-    bookmarkUnavailableDialog.close(),
-  );
-  bookmarkSuccessClose.addEventListener("click", () =>
-    bookmarkSuccessDialog.close(),
-  );
-
-  function applyAnonymousLikeState(recipe) {
-    const isLiked =
-      localStorage.getItem(`anonymous-recipe-like-${recipe.id_resep}`) === "true";
-    const serverIsLiked = recipe.sudah_like === true;
-    const likeAdjustment = Number(isLiked) - Number(serverIsLiked);
-
-    return {
-      ...recipe,
-      sudah_like: isLiked,
-      jumlah_like: Math.max(
-        0,
-        (Number(recipe.jumlah_like) || 0) + likeAdjustment,
-      ),
-    };
-  }
-
-  function updateRecipeCardLikeCount(recipe) {
-    const card = [...recipeGrid.querySelectorAll(".recipe-card")].find(
-      (item) => item.dataset.recipeId === String(recipe.id_resep),
-    );
-    const countLabel = card?.querySelector(".recipe-likes .like-count");
-    const likeBadge = card?.querySelector(".recipe-likes");
-    if (!countLabel || !likeBadge) {
-      return;
-    }
-    const count = Number(recipe.jumlah_like) || 0;
-    countLabel.textContent = String(count);
-    likeBadge.setAttribute("aria-label", `${count} suka`);
-  }
-
-  function updateIngredientCount({ notifyLimit = false } = {}) {
-    const rawValue = additionalIngredientsInput.value;
-    const ingredients = getIngredients(rawValue);
-    const additionalIngredientCount = ingredients.length;
-    const separatorCount = (rawValue.match(/[,.;\n]/g) || []).length;
-
-    ingredientCount.textContent = `${additionalIngredientCount}/${MAX_ADDITIONAL_INGREDIENTS}`;
-    ingredientCount.setAttribute(
-      "aria-label",
-      `${additionalIngredientCount} dari maksimal ${MAX_ADDITIONAL_INGREDIENTS} bahan tambahan`,
-    );
-    ingredientSearchButton.disabled =
-      additionalIngredientCount > MAX_ADDITIONAL_INGREDIENTS ||
-      getIngredients(mainIngredientInput.value).length + additionalIngredientCount >
-        MAX_TOTAL_INGREDIENTS;
-
-    if (
-      notifyLimit &&
-      previousAdditionalSeparatorCount < MAX_ADDITIONAL_INGREDIENTS &&
-      separatorCount >= MAX_ADDITIONAL_INGREDIENTS &&
-      !validationDialog.open
-    ) {
-      showValidationDialog("Sudah mencapai batas maksimum bahan");
-    }
-    previousAdditionalSeparatorCount = separatorCount;
-
-    return additionalIngredientCount;
-  }
-
-  function setDetailFeedback(message) {
-    detailFeedback.textContent = message;
-    detailFeedback.hidden = !message;
-  }
-
-  function isHomeListVisible() {
-    return !isSavedViewActive && !recipeContent.hidden && detailScreen.hidden;
-  }
-
-  const syncRecipeOfflineStatus = bindRecipeOfflineStatus({
-    detailScreen,
-    detailFeedback,
-    networkStatus,
-    emptyState,
-    isHomeListVisible,
-    onHomeOnline: () => void loadRecipes(currentSearch, currentPage),
-    getActiveRecipe: () => activeRecipe,
-    getActiveRecipeCard: () => activeRecipeCard,
-    onRetryDetail: (card) => void openRecipeDetail(card),
-  });
-
-  function closeRecipeDetail() {
-    updateViewState({ recipe: null });
-    const shouldRefreshMostLiked = currentSearch === null && !isSavedViewActive;
-    latestDetailRequestId += 1;
-    detailScreen.hidden = true;
-    searchPanel.hidden = false;
-    recipeContent.hidden = isSavedViewActive;
-    const savedScreen = document.querySelector("#view-saved");
-    if (savedScreen instanceof HTMLElement) {
-      savedScreen.hidden = !isSavedViewActive;
-    }
-    clearUnavailableStatus(detailScreen, detailFeedback);
-    activeRecipe = null;
-    activeRecipeCard = null;
-    activeAvailableIngredients = [];
-    syncRecipeOfflineStatus();
-    if (stepsDialog && !stepsDialog.hidden) {
-      stepsDialog.hidden = true;
-    }
-    window.scrollTo(0, previousScrollPosition);
-    if (shouldRefreshMostLiked) {
-      void loadRecipes(null);
-    }
-    if (isSavedViewActive) {
-      window.dispatchEvent(new Event("recipe:saved-refresh"));
-    }
-  }
-
-  window.addEventListener("recipe:navigate-home", () => {
-    updateViewState({ view: null, recipe: null });
-    isSavedViewActive = false;
-    const stepsScreen = document.querySelector("#recipe-steps-screen");
-    const cookingModeScreen = document.querySelector("#cooking-mode-screen");
-    if (stepsScreen instanceof HTMLElement) {
-      stepsScreen.hidden = true;
-    }
-    if (cookingModeScreen instanceof HTMLElement) {
-      cookingModeScreen.hidden = true;
-    }
-    currentSearch = null;
-    filters.reset();
-    closeRecipeDetail();
-  });
-
-  window.addEventListener("recipe:navigate-saved", () => {
-    if (!localStorage.getItem("token")) {
-      return;
-    }
-    isSavedViewActive = true;
-    currentSearch = null;
-    const stepsScreen = document.querySelector("#recipe-steps-screen");
-    const cookingModeScreen = document.querySelector("#cooking-mode-screen");
-    if (stepsScreen instanceof HTMLElement) {
-      stepsScreen.hidden = true;
-    }
-    if (cookingModeScreen instanceof HTMLElement) {
-      cookingModeScreen.hidden = true;
-    }
-  });
-
-  window.addEventListener("recipe:open-detail-from-saved", (event) => {
-    if (
-      !(event instanceof CustomEvent) ||
-      !event.detail ||
-      typeof event.detail !== "object" ||
-      !/^\d+$/.test(String(event.detail.id))
-    ) {
-      return;
-    }
-    const savedScreen = document.querySelector("#view-saved");
-    if (savedScreen instanceof HTMLElement) {
-      savedScreen.hidden = true;
-    }
-    const card = document.createElement("article");
-    card.dataset.recipeId = String(event.detail.id);
-    card.dataset.recipeTitle = String(event.detail.title || "");
-    void openRecipeDetail(card);
-  });
-
-  async function openRecipeDetail(card, { restore = null } = {}) {
-    const recipeId = card.dataset.recipeId;
-    if (!recipeId || !/^\d+$/.test(recipeId)) {
-      setDetailFeedback("ID resep tidak valid.");
-      return;
-    }
-
-    activeRecipeCard = card;
-    updateViewState(restore ? { recipe: recipeId } : { recipe: recipeId, screen: null });
-
-    const titleFromCard =
-      card.dataset.recipeTitle ||
-      card.querySelector("h2")?.textContent?.trim() ||
-      "";
-    const requestId = ++latestDetailRequestId;
-    previousScrollPosition = window.scrollY;
-    searchPanel.hidden = true;
-    recipeContent.hidden = true;
-    detailScreen.hidden = false;
-    detailScreen.scrollTop = 0;
-    clearUnavailableStatus(detailScreen, detailFeedback);
-    detailScreen.classList.add("is-loading");
-    detailScreen.setAttribute("aria-busy", "true");
-    detailTitle.textContent = titleFromCard || "Memuat resep...";
-    activeRecipe = null;
-    activeAvailableIngredients = [];
-    document.querySelector("#detail-missing-list")?.replaceChildren();
-    document.querySelector("#detail-available-list")?.replaceChildren();
-    setDetailFeedback("Memuat detail resep...");
-    window.scrollTo(0, 0);
-
-    try {
-      await new Promise((resolve) => {
-        requestAnimationFrame(() => requestAnimationFrame(resolve));
-      });
-      if (requestId !== latestDetailRequestId || detailScreen.hidden) {
-        return;
-      }
-
-      const result = await fetchRecipes(`recipes/${recipeId}`);
-      if (requestId !== latestDetailRequestId || detailScreen.hidden) {
-        return;
-      }
-
-      const recipe = result.data;
-      if (!recipe || typeof recipe !== "object") {
-        throw new Error("Data detail resep tidak tersedia");
-      }
-      if (!localStorage.getItem("token")) {
-        Object.assign(recipe, applyAnonymousLikeState(recipe));
-      }
-
-      let availableIngredients = [];
-      if (currentSearch?.type === "ingredients") {
-        try {
-          const matchedIngredients = JSON.parse(card.dataset.availableIngredients || "[]");
-          availableIngredients = Array.isArray(matchedIngredients) && matchedIngredients.length
-            ? matchedIngredients
-            : getIngredients(currentSearch.query);
-        } catch (error) {
-          throw new Error("Kombinasi bahan yang anda masukkan tidak tersedia, mau coba kombinasi bahan lain?", { cause: error });
-        }
-      }
-
-      activeRecipe = recipe;
-      activeAvailableIngredients = availableIngredients;
-      renderRecipeDetail(recipe, activeAvailableIngredients, restore);
-      detailScreen.classList.remove("is-loading");
-      detailScreen.removeAttribute("aria-busy");
-      setDetailFeedback("");
-    } catch (error) {
-      if (requestId !== latestDetailRequestId) {
-        return;
-      }
-      detailScreen.classList.remove("is-loading");
-      detailScreen.removeAttribute("aria-busy");
-      if (!titleFromCard) {
-        detailTitle.textContent = "Detail resep tidak tersedia";
-      }
-      showUnavailableStatus(
-        detailScreen,
-        detailFeedback,
-        error,
-        "Detail resep tidak tersedia",
-      );
-    }
-  }
-
-  let isLikeSubmitting = false;
-  async function handleLikeAction() {
-    if (!activeRecipe || isLikeSubmitting) {
-      return;
-    }
-    if (!ensureOnline(detailScreen, detailFeedback)) {
-      return;
-    }
-
-    isLikeSubmitting = true;
-    const previousRecipe = activeRecipe;
-    const previousGuestLike = localStorage.getItem(
-      `anonymous-recipe-like-${String(previousRecipe.id_resep)}`,
-    );
-    const token = localStorage.getItem("token");
-    const wasLiked = previousRecipe.sudah_like === true;
-    const isLiked = !wasLiked;
-    const prevCount = Math.max(0, Number(previousRecipe.jumlah_like) || 0);
-    const optimisticCount = isLiked ? prevCount + 1 : Math.max(0, prevCount - 1);
-    const recipeId = String(previousRecipe.id_resep);
-    const guestLikeKey = `anonymous-recipe-like-${recipeId}`;
-
-    // Optimistic UI: ubah state & tampilan love langsung sebelum menunggu server
-    activeRecipe = {
-      ...previousRecipe,
-      sudah_like: isLiked,
-      jumlah_like: optimisticCount,
-    };
-    if (!token) {
-      localStorage.setItem(guestLikeKey, String(isLiked));
-    }
-    renderRecipeDetail(activeRecipe, activeAvailableIngredients);
-    updateRecipeCardLikeCount(activeRecipe);
-
-    try {
-      const headers = {};
-      if (token) {
-        headers["Authorization"] = `Bearer ${token}`;
-      }
-
-      const response = await fetch(`${API_BASE_URL}/recipes/${recipeId}/like`, {
-        method: isLiked ? "POST" : "DELETE",
-        headers,
-      });
-      const result = await response.json();
-
-      if (!response.ok || result.status === "error") {
-        throw new Error(result.message || "Aksi resep gagal.");
-      }
-
-      const confirmedLiked =
-        typeof result.sudah_like === "boolean" ? result.sudah_like : isLiked;
-      const confirmedCount =
-        typeof result.jumlah_like === "number" ||
-        (typeof result.jumlah_like === "string" && result.jumlah_like !== "")
-          ? Math.max(0, Number(result.jumlah_like) || 0)
-          : optimisticCount;
-
-      activeRecipe = {
-        ...activeRecipe,
-        sudah_like: confirmedLiked,
-        jumlah_like: confirmedCount,
-      };
-      if (!token) {
-        localStorage.setItem(guestLikeKey, String(confirmedLiked));
-      }
-      renderRecipeDetail(activeRecipe, activeAvailableIngredients);
-      updateRecipeCardLikeCount(activeRecipe);
-    } catch (error) {
-      // Rollback ke state awal jika gagal
-      activeRecipe = previousRecipe;
-      if (!token) {
-        if (previousGuestLike === null) {
-          localStorage.removeItem(guestLikeKey);
-        } else {
-          localStorage.setItem(guestLikeKey, previousGuestLike);
-        }
-      }
-      renderRecipeDetail(activeRecipe, activeAvailableIngredients);
-      updateRecipeCardLikeCount(activeRecipe);
-      setDetailFeedback(error.message);
-    } finally {
-      isLikeSubmitting = false;
-    }
-  }
-
-  let isBookmarkSubmitting = false;
-  async function handleBookmarkAction() {
-    if (!activeRecipe || isBookmarkSubmitting) {
-      return;
-    }
-
-    const token = localStorage.getItem("token");
-    if (!token) {
-      window.dispatchEvent(new Event("recipe:saved-auth-required"));
-      return;
-    }
-    if (!ensureOnline(detailScreen, detailFeedback)) {
-      return;
-    }
-
-    isBookmarkSubmitting = true;
-    const wasSaved = activeRecipe.sudah_simpan === true;
-
-    try {
-      const response = await fetch(
-        `${API_BASE_URL}/recipes/${activeRecipe.id_resep}/bookmark`,
-        {
-          method: wasSaved ? "DELETE" : "POST",
-          headers: { Authorization: `Bearer ${token}` },
-        },
-      );
-      const result = await response.json();
-      if (!response.ok || result.status === "error") {
-        if (response.status === 401) {
-          localStorage.removeItem("token");
-          window.dispatchEvent(new Event("recipe:saved-auth-required"));
-          return;
-        }
-        throw new Error(result.message || "Aksi simpan resep gagal.");
-      }
-
-      activeRecipe = {
-        ...activeRecipe,
-        sudah_simpan: result.sudah_simpan === true,
-      };
-      renderRecipeDetail(activeRecipe, activeAvailableIngredients);
-      bookmarkSuccessMessage.textContent = activeRecipe.sudah_simpan
-        ? "Resep berhasil disimpan"
-        : "Resep dihapus dari daftar simpanan";
-      bookmarkSuccessDialog.showModal();
-    } catch (error) {
-      setDetailFeedback(error.message);
-    } finally {
-      isBookmarkSubmitting = false;
-    }
-  }
-
-  async function copyIngredientList(button) {
-    const listId = button.dataset.copyList;
-    const isMissingList = listId === "detail-missing-list";
-
-    if (isMissingList) {
-      const now = Date.now();
-      if (
-        button.disabled ||
-        isCopyingMissingList ||
-        now - lastMissingListCopyAt < 1000
-      ) {
-        return;
-      }
-
-      isCopyingMissingList = true;
-      lastMissingListCopyAt = now;
-    }
-
-    try {
-      const list = listId ? document.getElementById(listId) : null;
-      if (!(list instanceof HTMLUListElement)) {
-        throw new Error("Daftar bahan untuk disalin tidak ditemukan.");
-      }
-
-      const text = [...list.querySelectorAll("li")]
-        .filter((item) => !item.classList.contains("detail-list-empty"))
-        .map((item) => item.textContent.trim())
-        .filter(Boolean)
-        .join("\n");
-      if (!text) {
-        setDetailFeedback("Tidak ada bahan untuk disalin.");
-        return;
-      }
-      if (!navigator.clipboard?.writeText) {
-        setDetailFeedback("Fitur salin tidak tersedia di browser ini.");
-        return;
-      }
-
-      await navigator.clipboard.writeText(text);
-      trackButtonClick("copy_ingredient_list", {
-        list_id: listId || "",
-        recipe_id: activeRecipe?.id_resep ?? null,
-      });
-      setDetailFeedback("");
-      if (!copySuccessDialog.open) {
-        copySuccessDialog.showModal();
-      }
-    } catch (error) {
-      setDetailFeedback(`Daftar bahan tidak dapat disalin. ${error.message}`);
-    } finally {
-      if (isMissingList) {
-        isCopyingMissingList = false;
-      }
-    }
-  }
-
-  async function loadRecipes(search, page = 1) {
-    const requestId = ++latestRequestId;
-    currentSearch = search;
-    currentPage = page;
-    recipeGrid.classList.toggle("is-most-liked", !search);
-    emptyState.textContent = "Memuat resep...";
-    emptyState.hidden = !networkStatus.hidden;
-    recipeGrid.replaceChildren();
-    recipeGrid.style.opacity = "0";
-    pagination.replaceChildren();
-    pagination.hidden = true;
-    updateRecipeListScrollbar();
-
-    try {
-      const selectedFilters = filters.getSelectedFilters();
-      const params = {};
-      if (search) {
-        params.q = search.query;
-      }
-      if (selectedFilters.length > 0) {
-        params.filters = selectedFilters.join(",");
-      }
-
-      const endpoint = !search
-        ? "most-liked"
-        : search.type === "ingredients"
-          ? "search-bahan"
-          : "search-resep";
-      const firstApiPage = (page - 1) * apiPagesPerDisplayPage + 1;
-      const firstResult = await fetchRecipes(endpoint, {
-        ...params,
-        page: String(firstApiPage),
-      });
-      if (requestId !== latestRequestId) {
-        return;
-      }
-
-      const nextTotalApiPages = Math.max(
-        1,
-        Number(firstResult.total_halaman) || 1,
-      );
-      const lastApiPage = Math.min(
-        firstApiPage + apiPagesPerDisplayPage - 1,
-        nextTotalApiPages,
-      );
-      const remainingPageResults = await Promise.allSettled(
-        Array.from(
-          { length: Math.max(0, lastApiPage - firstApiPage) },
-          (_, index) =>
-            fetchRecipes(endpoint, {
-              ...params,
-              page: String(firstApiPage + index + 1),
-            }),
-        ),
-      );
-      const remainingPages = remainingPageResults
-        .filter((pageResult) => pageResult.status === "fulfilled")
-        .map((pageResult) => pageResult.value);
-
-      if (requestId !== latestRequestId) {
-        return;
-      }
-
-      totalApiPages = nextTotalApiPages;
-      const recipes = [firstResult, ...remainingPages].flatMap(
-        (pageResult) => (Array.isArray(pageResult.data) ? pageResult.data : []),
-      );
-      const visibleRecipes = localStorage.getItem("token")
-        ? recipes
-        : recipes.map(applyAnonymousLikeState);
-      if (!search && !localStorage.getItem("token")) {
-        visibleRecipes.sort(
-          (first, second) =>
-            (Number(second.jumlah_like) || 0) - (Number(first.jumlah_like) || 0),
-        );
-      }
-
-      const searchedIngredientCount =
-        search?.type === "ingredients"
-          ? getIngredients(search.query).length
-          : undefined;
-      recipeGrid.replaceChildren(
-        ...visibleRecipes.map((recipe) =>
-          createRecipeCard(recipe, {
-            searchedIngredientCount,
-            maxIngredientCount: MAX_TOTAL_INGREDIENTS,
-          }),
-        ),
-      );
-      requestAnimationFrame(() => {
-        recipeGrid.style.opacity = "";
-      });
-      if (visibleRecipes.length === 0) {
-        emptyState.textContent = "Data resep tidak tersedia";
-        emptyState.hidden = networkStatus.hidden;
-        if (search?.type === "ingredients" && page === 1) {
-          showValidationDialog(
-            "Kombinasi bahan yang anda masukkan tidak tersedia, mau coba kombinasi bahan lain?",
-          );
-        } else if (search?.type === "name" && page === 1) {
-          showValidationDialog(
-            "Resep yang anda masukkan tidak tersedia, mau coba cari resep lain?",
-          );
-        }
-      } else {
-        emptyState.hidden = true;
-      }
-
-      renderPagination(
-        pagination,
-        page,
-        Math.ceil(totalApiPages / apiPagesPerDisplayPage),
-        (selectedPage) => {
-          void loadRecipes(currentSearch, selectedPage);
-        },
-        search ? undefined : 5,
-      );
-    } catch (error) {
-      if (requestId !== latestRequestId) {
-        return;
-      }
-
-      showListErrorStatus(
-        networkStatus,
-        emptyState,
-        error,
-        "Data Resep tidak tersedia",
-      );
-      recipeGrid.style.opacity = "";
-      updateRecipeListScrollbar();
-    }
-  }
-
-  function isSearchingByBothMethods() {
-    return Boolean(
-      (mainIngredientInput.value.trim() || additionalIngredientsInput.value.trim()) &&
-        recipeQueryInput.value.trim(),
-    );
-  }
-
-  function showSearchMethodValidation() {
-    if (!isSearchingByBothMethods()) {
+  const ingredients = Array.isArray(recipe.bahan) ? recipe.bahan : [];
+  const normalizedAvailableNames = availableIngredientNames
+    .map(normalizeIngredient)
+    .filter(Boolean);
+  const hasAvailabilityComparison = normalizedAvailableNames.length > 0;
+  const isAvailable = (ingredient) => {
+    const name = normalizeIngredient(ingredient.nama_bahan || "");
+    if (!name) {
       return false;
     }
-    showValidationDialog(
-      "Harap pilih salah satu metode pencarian (melalui input bahan atau pencarian resep langsung)",
+    return normalizedAvailableNames.some(
+      (available) => name.includes(available) || available.includes(name),
     );
-    return true;
+  };
+  const available = hasAvailabilityComparison
+    ? ingredients.filter(isAvailable)
+    : ingredients;
+  const unavailable = hasAvailabilityComparison
+    ? ingredients.filter((ingredient) => !isAvailable(ingredient))
+    : [];
+
+  recipeTitle.textContent = recipe.nama_resep || "Resep tanpa nama";
+  fitTitleFontSize(recipeTitle, 24, 14);
+  stepsRecipeTitle.textContent = recipeTitle.textContent;
+  missingSection.hidden = !hasAvailabilityComparison;
+  missingTitle.textContent = "Bahan tidak tersedia:";
+  availableTitle.textContent = hasAvailabilityComparison
+    ? "Bahan tersedia:"
+    : "Bahan resep:";
+  detailScreen.classList.toggle("has-availability", hasAvailabilityComparison);
+
+  if (unavailable.length > 0) {
+    missingList.replaceChildren(...unavailable.map(createIngredientItem));
+  } else if (hasAvailabilityComparison) {
+    showEmptyMessage(missingList, "Semua bahan resep sudah tersedia.");
+  } else {
+    missingList.replaceChildren();
   }
 
-  mainIngredientInput.addEventListener("input", () => {
-    updateIngredientCount();
-    updateFilterButtonState();
-    const val = mainIngredientInput.value;
-    if (val.includes(",")) {
-      showValidationDialog(
-        "Bahan utama hanya boleh diisi satu jenis bahan saja, masukkan bahan lainnya di kolom bahan tambahan",
-      );
-    }
-  });
-
-  additionalIngredientsInput.addEventListener("input", () => {
-    updateIngredientCount({ notifyLimit: true });
-    updateFilterButtonState();
-    const val = additionalIngredientsInput.value;
-    if (/^\s*[,;\n]/.test(val)) {
-      showValidationDialog("Format penulisan bahan tambahan tidak valid (tidak boleh diawali koma)");
-    }
-  });
-
-  updateIngredientCount();
-
-  recipeQueryInput.addEventListener("input", () => {
-    updateFilterButtonState();
-    const hasSeparator = /[,;\n]/.test(recipeQueryInput.value);
-
-    if (!hasSeparator) {
-      hasShownMultiRecipeWarning = false;
-      return;
-    }
-
-    if (!hasShownMultiRecipeWarning && !validationDialog.open) {
-      hasShownMultiRecipeWarning = true;
-      showValidationDialog("Masukkan hanya 1 nama resep");
-    }
-  });
-
-  recipeSearchForm.addEventListener("submit", (event) => {
-    event.preventDefault();
-
-    if (showSearchMethodValidation()) {
-      return;
-    }
-
-    const recipeName = recipeQueryInput.value.trim();
-    if (!recipeName) {
-      showValidationDialog("Harap masukkan nama resep yang ingin dicari");
-      recipeQueryInput.focus();
-      return;
-    }
-
-    if (/[,;\n]/.test(recipeName) || getIngredients(recipeName).length > 1) {
-      showValidationDialog("Masukkan hanya 1 nama resep");
-      return;
-    }
-
-    trackButtonClick("search_recipe_name_submit", {
-      query: recipeName,
-    });
-    filters.reset();
-    submittedSearchValues = getCurrentSearchValues();
-    updateFilterButtonState();
-    void loadRecipes({ type: "name", query: recipeName });
-  });
-
-  ingredientSearchForm.addEventListener("submit", (event) => {
-    event.preventDefault();
-
-    const mainVal = mainIngredientInput.value;
-    if (mainVal.includes(",")) {
-      showValidationDialog("Bahan utama hanya boleh diisi satu jenis bahan saja, masukkan bahan lainnya di kolom bahan tambahan!");
-      return;
-    }
-
-    const mainIngredients = getIngredients(mainVal);
-    if (mainIngredients.length > 1) {
-      showValidationDialog(
-        "Bahan utama hanya boleh diisi satu jenis bahan saja, masukkan bahan lainnya di kolom bahan tambahan",
-      );
-      return;
-    }
-
-    const ingredientTotal = updateIngredientCount();
-    if (ingredientTotal > MAX_ADDITIONAL_INGREDIENTS) {
-      showValidationDialog("Sudah mencapai batas maksimum bahan");
-      return;
-    }
-
-    if (showSearchMethodValidation()) {
-      return;
-    }
-
-    const additionalIngredients = getIngredients(additionalIngredientsInput.value);
-
-    if (additionalIngredients.length > 0 && mainIngredients.length === 0) {
-      showValidationDialog(
-        "Harap isi bahan utama terlebih dahulu sebelum memasukkan bahan tambahan",
-      );
-      return;
-    }
-
-    if (mainIngredients.length === 0) {
-      showValidationDialog("Harap masukkan minimal bahan utama untuk mencari resep");
-      return;
-    }
-
-    const ingredients = [...mainIngredients, ...additionalIngredients];
-    trackButtonClick("search_ingredients_submit", {
-      main: mainIngredients[0] || "",
-      additional_count: additionalIngredients.length,
-    });
-    filters.reset();
-    submittedSearchValues = getCurrentSearchValues();
-    updateFilterButtonState();
-    void loadRecipes({ type: "ingredients", query: ingredients.join(",") });
-  });
-
-  recipeGrid.addEventListener("click", (event) => {
-    if (!(event.target instanceof Element)) {
-      return;
-    }
-    const card = event.target.closest(".recipe-card");
-    if (card instanceof HTMLElement) {
-      void openRecipeDetail(card);
-    }
-  });
-
-  recipeGrid.addEventListener("keydown", (event) => {
-    if (
-      !(event.target instanceof HTMLElement) ||
-      !event.target.matches(".recipe-card") ||
-      (event.key !== "Enter" && event.key !== " ")
-    ) {
-      return;
-    }
-    event.preventDefault();
-    void openRecipeDetail(event.target);
-  });
-
-  detailStepsButton.addEventListener("click", () => {
-    trackButtonClick("open_recipe_steps", {
-      recipe_id: activeRecipe?.id_resep ?? null,
-    });
-  });
-
-  detailBackButton.addEventListener("click", closeRecipeDetail);
-  detailLikeButton.addEventListener("click", () => {
-    void handleLikeAction();
-  });
-  stepsLikeButton.addEventListener("click", () => {
-    void handleLikeAction();
-  });
-  detailBookmarkButton.addEventListener("click", () => {
-    void handleBookmarkAction();
-  });
-
-  detailScreen.addEventListener("click", (event) => {
-    if (!(event.target instanceof Element)) {
-      return;
-    }
-    const copyButton = event.target.closest("[data-copy-list]");
-    if (copyButton instanceof HTMLButtonElement) {
-      void copyIngredientList(copyButton);
-    }
-  });
-
-  document.addEventListener("keydown", (event) => {
-    if (
-      event.key === "Escape" &&
-      !detailScreen.hidden &&
-      !copySuccessDialog.open &&
-      !bookmarkUnavailableDialog.open &&
-      !bookmarkSuccessDialog.open
-    ) {
-      closeRecipeDetail();
-    }
-  });
-
-  desktopRecipeMedia.addEventListener("change", () => {
-    const nextPagesPerDisplayPage = desktopRecipeMedia.matches
-      ? DESKTOP_API_PAGES_PER_DISPLAY_PAGE
-      : 1;
-    if (nextPagesPerDisplayPage === apiPagesPerDisplayPage) {
-      return;
-    }
-
-    apiPagesPerDisplayPage = nextPagesPerDisplayPage;
-    currentPage = Math.min(
-      currentPage,
-      Math.max(1, Math.ceil(totalApiPages / apiPagesPerDisplayPage)),
+  if (available.length > 0) {
+    availableList.replaceChildren(
+      ...available.map((ingredient, index) => createIngredientItem(ingredient, index)),
     );
-    if (!isSavedViewActive) {
-      void loadRecipes(currentSearch, currentPage);
+  } else if (hasAvailabilityComparison) {
+    showEmptyMessage(availableList, "Belum ada bahan resep yang tersedia.");
+  } else {
+    showEmptyMessage(availableList, "Data bahan belum tersedia untuk resep ini.");
+  }
+
+  for (const [button, isSelected, selectedLabel, defaultLabel] of [
+    [likeButton, recipe.sudah_like === true, "Batal sukai resep", "Sukai resep"],
+    [stepsLikeButton, recipe.sudah_like === true, "Batal sukai resep", "Sukai resep"],
+    [bookmarkButton, recipe.sudah_simpan === true, "Hapus dari tersimpan", "Simpan resep"],
+  ]) {
+    button.setAttribute("aria-pressed", String(isSelected));
+    button.setAttribute("aria-label", isSelected ? selectedLabel : defaultLabel);
+    button.classList.toggle("is-active", isSelected);
+
+    if (button === bookmarkButton) {
+      const bookmarkImage = button.querySelector("img");
+
+      if (bookmarkImage) {
+        bookmarkImage.src = isSelected
+          ? "assets/figma/bookmark-save.svg"
+          : "assets/figma/detail-bookmark.svg";
+      }
     }
-  });
+  }
 
-  updateFilterButtonState();
-  void loadRecipes(null);
-  syncRecipeOfflineStatus();
+  if (!detailScreen.classList.contains("is-loading")) {
+    feedback.hidden = true;
+    feedback.textContent = "";
+  }
+  setupDetailScrollbar(detailScreen, detailScrollbar);
 
-  return {
-    /**
-     * Pulihkan layar detail / langkah / mode memasak dari URL setelah refresh.
-     * Dipanggil main.js paling akhir agar halaman simpan atau profil tidak
-     * menimpa detail resep yang dipulihkan.
-     */
-    restoreFromUrl() {
-      const state = readViewState();
-      const clearRestoringRoute = () => {
-        document.documentElement.classList.remove(
-          "is-restoring-recipe-route",
-          "is-restoring-recipe",
-          "is-restoring-steps",
-          "is-restoring-cooking",
-          "is-restoring-saved",
-          "is-restoring-profile",
-        );
-      };
-      if (!state.recipe) {
-        clearRestoringRoute();
-        return Promise.resolve();
-      }
-
-      if (state.view === "saved" && localStorage.getItem("token")) {
-        isSavedViewActive = true;
-        const savedScreen = document.querySelector("#view-saved");
-        if (savedScreen instanceof HTMLElement) {
-          savedScreen.hidden = true;
-        }
-      }
-
-      const recipeCard = document.createElement("article");
-      recipeCard.dataset.recipeId = state.recipe;
-      return openRecipeDetail(recipeCard, {
-        restore: { screen: state.screen, step: state.step },
-      }).finally(clearRestoringRoute);
-    },
-  };
+  if (restoreState) {
+    stepsScreens.restore(restoreState);
+  }
 }
