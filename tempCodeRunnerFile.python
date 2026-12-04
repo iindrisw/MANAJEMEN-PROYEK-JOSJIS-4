@@ -1,0 +1,6 @@
+hari = "Sabtu"
+
+if hari == "Sabtu" or hari == "Minggu":
+    print("Akhir pekan")
+else:
+    print("Hari kerja")
