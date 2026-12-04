@@ -253,38 +253,49 @@ const BAHAN_DUA_KATA = [
 ];
 
 function formatTranscriptBahan(rawTranscript) {
-  let teks = rawTranscript.toLowerCase().trim();
+  let teks = String(rawTranscript || "")
+    .toLowerCase()
+    .replace(/\u00a0/g, " ")
+    .trim();
+
   if (!teks) {
     return "";
   }
 
-  // Ubah kata "koma" serta kata hubung ("dan", "sama", "serta") menjadi koma
+  // Ubah kata "koma" atau kata hubung ("dan", "sama", "serta") menjadi koma
   teks = teks.replace(/\b(koma|dan|sama|serta)\b/g, ",");
 
-  const segmen = teks
-    .split(",")
-    .map((bagian) => bagian.trim())
-    .filter(Boolean);
+  // Lindungi frasa bahan 2 kata lebih dulu (urutkan dari yang terpanjang)
+  const daftarFrasa = [...new Set(BAHAN_DUA_KATA)].sort(
+    (a, b) => b.length - a.length,
+  );
 
-  const items = [];
-
-  for (let bagian of segmen) {
-    // Lindungi frasa bahan yang memang 2 kata agar tidak terpecah
-    for (const frasa of BAHAN_DUA_KATA) {
-      const escaped = frasa.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      const regex = new RegExp(`\\b${escaped}\\b`, "gi");
-      bagian = bagian.replace(regex, (match) =>
-        match.trim().replace(/\s+/g, "_"),
-      );
+  for (const frasa of daftarFrasa) {
+    const bersih = frasa.toLowerCase().trim();
+    if (!bersih) {
+      continue;
     }
-
-    // Pecah sisa kata per spasi (misal "tahu tempe" -> ["tahu", "tempe"])
-    const kata = bagian
+    const polaKata = bersih
       .split(/\s+/)
-      .map((item) => item.replace(/_/g, " ").trim())
-      .filter(Boolean);
+      .map((kata) => kata.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+      .join("\\s+");
+    const regex = new RegExp(`(^|[^a-z0-9_])(${polaKata})(?=$|[^a-z0-9_])`, "gi");
+    teks = teks.replace(regex, (_, awalan, cocok) => {
+      const token = cocok.trim().replace(/\s+/g, "___");
+      return `${awalan}${token}`;
+    });
+  }
 
-    items.push(...kata);
+  // Pecah berdasarkan koma dulu, lalu pecah kata sisa yang bukan frasa terlindungi
+  const items = [];
+  for (const bagianKoma of teks.split(",")) {
+    const potonganSpasi = bagianKoma.trim().split(/\s+/).filter(Boolean);
+    for (const potongan of potonganSpasi) {
+      const dikembalikan = potongan.replace(/___/g, " ").trim();
+      if (dikembalikan) {
+        items.push(dikembalikan);
+      }
+    }
   }
 
   return [...new Set(items)].join(", ");
@@ -298,7 +309,9 @@ export function initVoice() {
   for (const button of document.querySelectorAll("[data-voice-target]")) {
     const input = document.getElementById(button.dataset.voiceTarget);
     if (!(input instanceof HTMLInputElement)) {
-      throw new Error(`Input suara "${button.dataset.voiceTarget}" tidak ditemukan.`);
+      throw new Error(
+        `Input suara "${button.dataset.voiceTarget}" tidak ditemukan.`,
+      );
     }
     if (!SpeechRecognition) {
       button.addEventListener("click", () => {
