@@ -469,6 +469,21 @@ export function initInput() {
     likeBadge.setAttribute("aria-label", `${count} suka`);
   }
 
+  function resetDetailActionButtons() {
+    for (const btn of [detailLikeButton, stepsLikeButton]) {
+      btn.classList.remove("is-active");
+      btn.setAttribute("aria-pressed", "false");
+      btn.setAttribute("aria-label", "Sukai resep");
+    }
+    detailBookmarkButton.classList.remove("is-active");
+    detailBookmarkButton.setAttribute("aria-pressed", "false");
+    detailBookmarkButton.setAttribute("aria-label", "Simpan resep");
+    const bookmarkImage = detailBookmarkButton.querySelector("img");
+    if (bookmarkImage) {
+      bookmarkImage.src = "assets/figma/detail-bookmark.svg";
+    }
+  }
+
   function updateIngredientCount({ notifyLimit = false } = {}) {
     const rawValue = additionalIngredientsInput.value;
     const ingredients = getIngredients(rawValue);
@@ -626,6 +641,7 @@ export function initInput() {
     activeAvailableIngredients = [];
     document.querySelector("#detail-missing-list")?.replaceChildren();
     document.querySelector("#detail-available-list")?.replaceChildren();
+    resetDetailActionButtons();
     setDetailFeedback("Memuat detail resep...");
     window.scrollTo(0, 0);
 
