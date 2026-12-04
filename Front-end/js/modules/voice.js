@@ -23,6 +23,83 @@ function getRecognitionErrorMessage(error) {
   return "Input suara gagal. Silakan coba lagi.";
 }
 
+const BAHAN_DUA_KATA = [
+  "bawang merah",
+  "bawang putih",
+  "bawang bombay",
+  "daun bawang",
+  "daun salam",
+  "daun jeruk",
+  "daun pandan",
+  "daun kemangi",
+  "dada ayam",
+  "paha ayam",
+  "sayap ayam",
+  "ceker ayam",
+  "ati ampela",
+  "daging sapi",
+  "daging ayam",
+  "ikan tongkol",
+  "ikan lele",
+  "ikan asin",
+  "ikan teri",
+  "cabai merah",
+  "cabai rawit",
+  "cabai hijau",
+  "kecap manis",
+  "kecap asin",
+  "saus tiram",
+  "saus tomat",
+  "saus sambal",
+  "tepung terigu",
+  "tepung tapioka",
+  "tepung beras",
+  "tepung maizena",
+  "gula merah",
+  "gula pasir",
+  "kaldu bubuk",
+  "lada bubuk",
+  "minyak goreng",
+];
+
+function formatTranscriptBahan(rawTranscript) {
+  let teks = rawTranscript.toLowerCase().trim();
+  if (!teks) {
+    return "";
+  }
+
+  // Ubah kata "koma" serta kata hubung ("dan", "sama", "serta") menjadi koma
+  teks = teks.replace(/\b(koma|dan|sama|serta)\b/g, ",");
+
+  const segmen = teks
+    .split(",")
+    .map((bagian) => bagian.trim())
+    .filter(Boolean);
+
+  const items = [];
+
+  for (let bagian of segmen) {
+    // Lindungi frasa bahan yang memang 2 kata agar tidak terpecah
+    for (const frasa of BAHAN_DUA_KATA) {
+      const escaped = frasa.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const regex = new RegExp(`\\b${escaped}\\b`, "gi");
+      bagian = bagian.replace(regex, (match) =>
+        match.trim().replace(/\s+/g, "_"),
+      );
+    }
+
+    // Pecah sisa kata per spasi (misal "tahu tempe" -> ["tahu", "tempe"])
+    const kata = bagian
+      .split(/\s+/)
+      .map((item) => item.replace(/_/g, " ").trim())
+      .filter(Boolean);
+
+    items.push(...kata);
+  }
+
+  return [...new Set(items)].join(", ");
+}
+
 export function initVoice() {
   const SpeechRecognition =
     window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -78,12 +155,21 @@ export function initVoice() {
       }
 
       const currentValue = input.value.trim();
-      const separator = currentValue
-        ? input.name === "resep"
-          ? " "
-          : ", "
-        : "";
-      input.value = `${currentValue}${separator}${transcript}`;
+
+      if (input.name === "resep") {
+        const separator = currentValue ? " " : "";
+        input.value = `${currentValue}${separator}${transcript}`;
+      } else {
+        const formattedNew = formatTranscriptBahan(transcript);
+        if (!formattedNew) {
+          return;
+        }
+        const combinedRaw = currentValue
+          ? `${currentValue}, ${formattedNew}`
+          : formattedNew;
+        input.value = formatTranscriptBahan(combinedRaw);
+      }
+
       input.dispatchEvent(new Event("input", { bubbles: true }));
     });
 
