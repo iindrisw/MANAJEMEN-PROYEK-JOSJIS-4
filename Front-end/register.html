@@ -42,7 +42,7 @@
   </a>
 
   <div class="register-container auth-container">
-    
+
     <!-- Brand Logo -->
     <div class="brand-logo-wrapper">
       <img src="assets/logo-racik-rasa.png" alt="Racik Rasa Logo" class="brand-logo-img">
@@ -54,12 +54,17 @@
     </p>
 
     <form id="registerForm" class="register-form" novalidate>
-      
+
       <!-- Nama -->
       <div class="form-group">
         <label for="registerNama">NAMA</label>
         <div class="input-wrapper">
-          <input type="text" id="registerNama" autocomplete="name" />
+          <input
+            type="text"
+            id="registerNama"
+            autocomplete="name"
+            placeholder="Masukkan Nama"
+          />
         </div>
         <span class="error-message"></span>
       </div>
@@ -68,7 +73,12 @@
       <div class="form-group">
         <label for="registerEmail">EMAIL</label>
         <div class="input-wrapper">
-          <input type="email" id="registerEmail" autocomplete="email" />
+          <input
+            type="email"
+            id="registerEmail"
+            autocomplete="email"
+            placeholder="Masukkan Email (contoh: ayes@gmail.com)"
+          />
         </div>
         <span class="error-message"></span>
       </div>
@@ -77,7 +87,12 @@
       <div class="form-group">
         <label for="registerSandi">KATA SANDI</label>
         <div class="input-wrapper">
-          <input type="password" id="registerSandi" autocomplete="new-password" />
+          <input
+            type="password"
+            id="registerSandi"
+            autocomplete="new-password"
+            placeholder="8–64 karakter (huruf & angka)"
+          />
           <button type="button" class="toggle-password" data-target="registerSandi" title="Tampilkan/Sembunyikan Sandi">
             <i class="fa-solid fa-eye"></i>
           </button>
@@ -89,7 +104,12 @@
       <div class="form-group">
         <label for="registerKonfirmasi">KONFIRMASI KATA SANDI</label>
         <div class="input-wrapper">
-          <input type="password" id="registerKonfirmasi" autocomplete="new-password" />
+          <input
+            type="password"
+            id="registerKonfirmasi"
+            autocomplete="new-password"
+            placeholder="Ulangi Kata Sandi"
+          />
           <button type="button" class="toggle-password" data-target="registerKonfirmasi" title="Tampilkan/Sembunyikan Sandi">
             <i class="fa-solid fa-eye"></i>
           </button>
@@ -139,4 +159,4 @@
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script type="module" src="js/modules/register.js?v=20261206-3"></script>
 </body>
-</html
+</html>

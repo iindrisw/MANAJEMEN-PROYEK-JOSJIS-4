@@ -42,7 +42,7 @@
   </a>
 
   <div class="login-container auth-container">
-    
+
     <!-- Brand Logo -->
     <div class="brand-logo-wrapper">
       <img src="assets/logo-racik-rasa.png" alt="Racik Rasa Logo" class="brand-logo-img">
@@ -54,12 +54,17 @@
     </p>
 
     <form id="loginForm" class="login-form" novalidate autocomplete="off">
-      
+
       <!-- Email -->
       <div class="form-group">
         <label for="loginNama">EMAIL</label>
         <div class="input-wrapper">
-          <input type="email" id="loginNama" autocomplete="off" />
+          <input
+            type="email"
+            id="loginNama"
+            autocomplete="off"
+            placeholder="Masukkan Email (contoh: ayes@gmail.com)"
+          />
         </div>
         <span class="error-message"></span>
       </div>
@@ -68,7 +73,12 @@
       <div class="form-group">
         <label for="loginSandi">KATA SANDI</label>
         <div class="input-wrapper">
-          <input type="password" id="loginSandi" autocomplete="off" />
+          <input
+            type="password"
+            id="loginSandi"
+            autocomplete="off"
+            placeholder="Masukkan Kata Sandi"
+          />
           <button type="button" class="toggle-password" data-target="loginSandi" title="Tampilkan/Sembunyikan Sandi">
             <i class="fa-solid fa-eye"></i>
           </button>
