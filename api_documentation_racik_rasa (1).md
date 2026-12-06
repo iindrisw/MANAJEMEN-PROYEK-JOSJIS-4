@@ -1,6 +1,6 @@
 # API Documentation — Racik Rasa
 
-Base URL: `https://racikrasa.sanes.my.id/api` (atau `http://localhost:5000/api` untuk pengembangan lokal)
+Base URL: `https://racik-rasa-4.vercel.app/` (atau `http://localhost:5000/api` untuk pengembangan lokal)
 
 ---
 
