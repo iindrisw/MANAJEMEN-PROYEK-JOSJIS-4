@@ -52,7 +52,6 @@ export function initFilters(onChange) {
     for (const input of filterPanel.querySelectorAll('input[type="checkbox"]')) {
       input.checked = false;
     }
-    onChange();
     closeFilter();
     filterButton.focus();
   });

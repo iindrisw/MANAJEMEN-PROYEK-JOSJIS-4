@@ -41,11 +41,11 @@
       href="https://fonts.googleapis.com/css2?family=Montagu+Slab:wght@400&family=Montserrat:wght@400;500;600;700&family=Open+Sans:wght@400;600;700&family=Roboto:wght@400&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="css/base.css?v=20261204-5" />
+    <link rel="stylesheet" href="css/base.css?v=20261205-1" />
     <link rel="stylesheet" href="css/components.css" />
-    <link rel="stylesheet" href="css/search.css?v=20261204-4" />
+    <link rel="stylesheet" href="css/search.css?v=20261205-3" />
     <link rel="stylesheet" href="css/recipes.css?v=20261204-4" />
-    <link rel="stylesheet" href="css/recipe-detail.css?v=20261204-4" />
+    <link rel="stylesheet" href="css/recipe-detail.css?v=20261206-2" />
     <link rel="stylesheet" href="css/views.css?v=20261204-4" />
     <link rel="stylesheet" href="css/hamburger.css?v=20261204-4" />
     <link rel="stylesheet" href="css/profil.css?v=20261204-4" />
@@ -70,7 +70,7 @@
         document.documentElement.classList.add("is-restoring-profile");
       }
     </script>
-    <script type="module" src="js/main.js"></script>
+    <script type="module" src="js/main.js?v=20261206-1"></script>
   </head>
   <body>
     <div class="app-shell">
@@ -89,7 +89,7 @@
         <div class="panel-heading">
           <h1 class="section-label">Cari Berdasarkan Bahan Yukk!</h1>
           <a class="brand" href="#" aria-label="Racik Rasa" data-home-link>
-            <img src="assets/logo-racik-rasa.png" alt="Racik Rasa" />
+            <img data-src="assets/logo-racik-rasa.png" alt="Racik Rasa" />
           </a>
           <button
             class="menu-button"
@@ -99,7 +99,7 @@
             aria-expanded="false"
             aria-controls="bottom-nav"
           >
-            <img src="assets/figma/menu.svg" alt="" />
+            <img data-src="assets/figma/menu.svg" alt="" />
           </button>
         </div>
 
@@ -429,15 +429,15 @@
         </a>
         <div class="drawer-links">
           <a class="drawer-link is-active" href="#" aria-current="page" data-menu-link data-nav-action="home">
-            <img src="assets/figma/drawer-home.svg" alt="" />
+            <img data-src="assets/figma/drawer-home.svg" alt="" />
             <span>BERANDA</span>
           </a>
           <a class="drawer-link" href="#" data-menu-link data-nav-action="bookmark">
-            <img src="assets/figma/bookmark-merah.svg" alt="" />
+            <img data-src="assets/figma/bookmark-merah.svg" alt="" />
             <span>SIMPAN</span>
           </a>
           <a class="drawer-link" href="#" data-menu-link data-nav-action="profile">
-            <img src="assets/figma/drawer-profile.svg" alt="" />
+            <img data-src="assets/figma/drawer-profile.svg" alt="" />
             <span>PROFIL</span>
           </a>
         </div>
@@ -676,7 +676,7 @@
               />
               <img
                 class="profile-name-input-icon"
-                src="assets/figma/profile-pencil.svg"
+                data-src="assets/figma/profile-pencil.svg"
                 alt=""
                 aria-hidden="true"
               />
@@ -718,7 +718,7 @@
                     autocomplete="new-password"
                     aria-describedby="profile-password-current-error"
                   />
-                  <img class="profile-input-warning" src="assets/figma/icon-warning.svg" alt="" />
+                  <img class="profile-input-warning" data-src="assets/figma/icon-warning.svg" alt="" />
                   <button
                     class="profile-password-toggle"
                     type="button"
@@ -726,8 +726,8 @@
                     aria-label="Tampilkan kata sandi"
                     aria-pressed="false"
                   >
-                    <img class="password-eye-hidden" src="assets/figma/icon-eye-disable.svg" alt="" />
-                    <img class="password-eye-active" src="assets/figma/icon-eye.svg" alt="" />
+                    <img class="password-eye-hidden" data-src="assets/figma/icon-eye-disable.svg" alt="" />
+                    <img class="password-eye-active" data-src="assets/figma/icon-eye.svg" alt="" />
                   </button>
                 </div>
                 <small class="profile-field-error" id="profile-password-current-error" hidden></small>
@@ -742,7 +742,7 @@
                     autocomplete="new-password"
                     aria-describedby="profile-password-next-error"
                   />
-                  <img class="profile-input-warning" src="assets/figma/icon-warning.svg" alt="" />
+                  <img class="profile-input-warning" data-src="assets/figma/icon-warning.svg" alt="" />
                   <button
                     class="profile-password-toggle"
                     type="button"
@@ -750,8 +750,8 @@
                     aria-label="Tampilkan kata sandi"
                     aria-pressed="false"
                   >
-                    <img class="password-eye-hidden" src="assets/figma/icon-eye-disable.svg" alt="" />
-                    <img class="password-eye-active" src="assets/figma/icon-eye.svg" alt="" />
+                    <img class="password-eye-hidden" data-src="assets/figma/icon-eye-disable.svg" alt="" />
+                    <img class="password-eye-active" data-src="assets/figma/icon-eye.svg" alt="" />
                   </button>
                 </div>
                 <small class="profile-field-error" id="profile-password-next-error" hidden></small>
@@ -766,7 +766,7 @@
                     autocomplete="new-password"
                     aria-describedby="profile-password-confirm-error"
                   />
-                  <img class="profile-input-warning" src="assets/figma/icon-warning.svg" alt="" />
+                  <img class="profile-input-warning" data-src="assets/figma/icon-warning.svg" alt="" />
                   <button
                     class="profile-password-toggle"
                     type="button"
@@ -774,8 +774,8 @@
                     aria-label="Tampilkan kata sandi"
                     aria-pressed="false"
                   >
-                    <img class="password-eye-hidden" src="assets/figma/icon-eye-disable.svg" alt="" />
-                    <img class="password-eye-active" src="assets/figma/icon-eye.svg" alt="" />
+                    <img class="password-eye-hidden" data-src="assets/figma/icon-eye-disable.svg" alt="" />
+                    <img class="password-eye-active" data-src="assets/figma/icon-eye.svg" alt="" />
                   </button>
                 </div>
                 <small class="profile-field-error" id="profile-password-confirm-error" hidden></small>
@@ -812,7 +812,7 @@
         <div class="search-panel">
           <div class="panel-heading">
             <a class="brand" href="#" aria-label="Racik Rasa" data-home-link>
-              <img src="assets/logo-racik-rasa.png" alt="Racik Rasa" />
+              <img data-src="assets/logo-racik-rasa.png" alt="Racik Rasa" />
             </a>
             <button
               class="menu-button"
@@ -822,7 +822,7 @@
               aria-expanded="false"
               aria-controls="bottom-nav"
             >
-              <img src="assets/figma/menu.svg" alt="" />
+              <img data-src="assets/figma/menu.svg" alt="" />
             </button>
           </div>
         </div>
@@ -843,7 +843,7 @@
                   type="button"
                   aria-label="Ubah nama lengkap"
                 >
-                  <img src="assets/figma/profile-pencil.svg" alt="" />
+                  <img data-src="assets/figma/profile-pencil.svg" alt="" />
                 </button>
               </div>
               <p class="profile-name-status" id="profile-name-status" role="status" hidden></p>

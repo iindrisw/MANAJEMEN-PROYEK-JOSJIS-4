@@ -4,7 +4,7 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0;
-  font-family: 'Montserrat', sans-serif;
+  font-family: var(--font-heading);
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
@@ -408,6 +408,7 @@ body {
 }
 
 @media (hover: hover) and (pointer: fine) {
+  .custom-google-button-wrapper:hover .btn-google-custom,
   .btn-google-custom:hover {
     background-color: #FFFFFF !important;
   }
@@ -492,7 +493,7 @@ body {
   height: 100px;
   place-items: center;
   margin: 0;
-  font-family: "Montserrat", sans-serif;
+  font-family: var(--font-heading);
   font-size: 20px;
   font-weight: 400;
   line-height: 30px;
@@ -513,7 +514,7 @@ body {
   background: #d05756;
   color: #ffffff;
   cursor: pointer;
-  font-family: "Montserrat", sans-serif;
+  font-family: var(--font-heading);
   font-size: 14px;
   font-weight: 500;
   line-height: 21px;

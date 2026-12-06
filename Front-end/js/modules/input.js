@@ -3,7 +3,7 @@ import {
   renderRecipeDetail,
   updateRecipeLikeState,
 } from "./recipe-detail.js";
-import { initFilters } from "./filters.js";
+import { initFilters } from "./filters.js?v=20261205-1";
 import {
   pushViewState,
   readViewState,
@@ -16,9 +16,10 @@ import {
   clearOfflineListStatus,
   clearUnavailableStatus,
   ensureOnline,
+  getStatusMessage,
   showListErrorStatus,
   showUnavailableStatus,
-} from "./status.js";
+} from "./status.js?v=20261205-1";
 
 const UNSUPPORTED_CHARACTER_PATTERN = /[^\x00-\x7F]/;
 const EMOJI_PATTERN =
@@ -28,6 +29,22 @@ export const EMAIL_ERROR_MESSAGE =
   "Format email tidak sesuai (contoh: madinatul@gmail.com)";
 export const PASSWORD_ERROR_MESSAGE =
   "Kata sandi harus terdiri dari 8 hingga 64 karakter dan harus mengandung kombinasi huruf dan angka";
+
+export function loadDeferredImages(container) {
+  if (!(container instanceof Element)) {
+    throw new Error("Kontainer gambar tertunda tidak valid.");
+  }
+
+  container.querySelectorAll("img[data-src]").forEach((image) => {
+    const source = image.getAttribute("data-src");
+    if (!source) {
+      return;
+    }
+
+    image.setAttribute("src", source);
+    image.removeAttribute("data-src");
+  });
+}
 
 export function containsUnsupportedCharacter(value) {
   return UNSUPPORTED_CHARACTER_PATTERN.test(value);
@@ -137,8 +154,7 @@ export function blockUnsupportedCharacters(
 }
 
 const MAX_ADDITIONAL_INGREDIENTS = 5;
-const MAX_TOTAL_INGREDIENTS = 6;
-const MOBILE_API_PAGES_PER_DISPLAY_PAGE = 2;
+const MOBILE_API_PAGES_PER_DISPLAY_PAGE = 1;
 const DESKTOP_API_PAGES_PER_DISPLAY_PAGE = 4;
 
 function getIngredients(value) {
@@ -292,7 +308,6 @@ export function initInput() {
   const searchPanel = document.querySelector(".search-panel");
   const recipeContent = document.querySelector(".recipe-content");
   const detailScreen = document.querySelector("#recipe-detail");
-  const profileScreen = document.querySelector("#view-profile");
   const detailTitle = document.querySelector("#detail-recipe-title");
   const detailFeedback = document.querySelector("#detail-feedback");
   const detailBackButton = document.querySelector("#detail-back");
@@ -301,6 +316,11 @@ export function initInput() {
   const stepsLikeButton = document.querySelector("#steps-like");
   const detailStepsButton = document.querySelector("#detail-steps");
   const stepsDialog = document.querySelector("#recipe-steps-screen");
+  const stepsFeedback = document.querySelector("#recipe-steps-empty-state");
+  const cookingModeScreen = document.querySelector("#cooking-mode-screen");
+  const cookingModeFeedback = document.querySelector(
+    "#cooking-mode-step-description",
+  );
   const copySuccessDialog = document.querySelector("#copy-success-dialog");
   const copySuccessClose = document.querySelector("#copy-success-close");
   const networkStatus = document.querySelector("#network-status");
@@ -308,9 +328,6 @@ export function initInput() {
   const pagination = document.querySelector(".pagination");
   const ingredientCount = document.querySelector("#ingredient-count");
   const filterButton = document.querySelector("#filter-button");
-  const ingredientSearchButton = ingredientSearchForm?.querySelector(
-    'button[type="submit"]',
-  );
   const validationDialog = document.querySelector("#validation-dialog");
   const validationMessage = document.querySelector("#validation-message");
   const validationDialogButton = validationDialog?.querySelector("button");
@@ -346,6 +363,9 @@ export function initInput() {
     !(stepsLikeButton instanceof HTMLButtonElement) ||
     !(detailStepsButton instanceof HTMLButtonElement) ||
     !(stepsDialog instanceof HTMLElement) ||
+    !(stepsFeedback instanceof HTMLElement) ||
+    !(cookingModeScreen instanceof HTMLElement) ||
+    !(cookingModeFeedback instanceof HTMLElement) ||
     !(copySuccessDialog instanceof HTMLDialogElement) ||
     !(copySuccessClose instanceof HTMLButtonElement) ||
     !(networkStatus instanceof HTMLElement) ||
@@ -353,7 +373,6 @@ export function initInput() {
     !(pagination instanceof HTMLElement) ||
     !(ingredientCount instanceof HTMLElement) ||
     !(filterButton instanceof HTMLButtonElement) ||
-    !(ingredientSearchButton instanceof HTMLButtonElement) ||
     !(validationDialog instanceof HTMLDialogElement) ||
     !(validationMessage instanceof HTMLElement) ||
     !(validationDialogButton instanceof HTMLButtonElement) ||
@@ -382,7 +401,7 @@ export function initInput() {
   }
 
   let currentSearch = null;
-  const desktopRecipeMedia = window.matchMedia("(min-width: 1024px)");
+  const desktopRecipeMedia = window.matchMedia("(min-width: 768px)");
   let currentPage = 1;
   let totalApiPages = 1;
   let apiPagesPerDisplayPage = desktopRecipeMedia.matches
@@ -396,8 +415,7 @@ export function initInput() {
   let activeRecipeCard = null;
   let activeAvailableIngredients = [];
   let isSavedViewActive = false;
-  let preserveRecipeListOnOffline = false;
-  let previousAdditionalSeparatorCount = 0;
+  const initialViewState = readViewState();
   let previousScrollPosition = 0;
   let isCopyingMissingList = false;
   let lastMissingListCopyAt = 0;
@@ -509,31 +527,16 @@ export function initInput() {
     }
   }
 
-  function updateIngredientCount({ notifyLimit = false } = {}) {
+  function updateIngredientCount() {
     const rawValue = additionalIngredientsInput.value;
     const ingredients = getIngredients(rawValue);
     const additionalIngredientCount = ingredients.length;
-    const separatorCount = (rawValue.match(/[,.;\n]/g) || []).length;
 
     ingredientCount.textContent = `${additionalIngredientCount}/${MAX_ADDITIONAL_INGREDIENTS}`;
     ingredientCount.setAttribute(
       "aria-label",
       `${additionalIngredientCount} dari maksimal ${MAX_ADDITIONAL_INGREDIENTS} bahan tambahan`,
     );
-    ingredientSearchButton.disabled =
-      additionalIngredientCount > MAX_ADDITIONAL_INGREDIENTS ||
-      getIngredients(mainIngredientInput.value).length + additionalIngredientCount >
-        MAX_TOTAL_INGREDIENTS;
-
-    if (
-      notifyLimit &&
-      previousAdditionalSeparatorCount < MAX_ADDITIONAL_INGREDIENTS &&
-      separatorCount >= MAX_ADDITIONAL_INGREDIENTS &&
-      !validationDialog.open
-    ) {
-      showValidationDialog("Sudah mencapai batas maksimum bahan");
-    }
-    previousAdditionalSeparatorCount = separatorCount;
 
     return additionalIngredientCount;
   }
@@ -552,22 +555,11 @@ export function initInput() {
     detailFeedback,
     networkStatus,
     emptyState,
+    stepsScreen: stepsDialog,
+    stepsFeedback,
+    cookingScreen: cookingModeScreen,
+    cookingFeedback: cookingModeFeedback,
     isHomeListVisible,
-    onGoHomeOffline: () => {
-      if (
-        profileScreen instanceof HTMLElement &&
-        !profileScreen.hidden
-      ) {
-        return;
-      }
-
-      preserveRecipeListOnOffline = true;
-      try {
-        window.dispatchEvent(new Event("recipe:navigate-home"));
-      } finally {
-        preserveRecipeListOnOffline = false;
-      }
-    },
     onHomeOnline: () => void loadRecipes(currentSearch, currentPage),
     getActiveRecipe: () => activeRecipe,
     getActiveRecipeCard: () => activeRecipeCard,
@@ -580,6 +572,7 @@ export function initInput() {
     latestDetailRequestId += 1;
     detailScreen.hidden = true;
     searchPanel.hidden = false;
+    loadDeferredImages(searchPanel);
     recipeContent.hidden = isSavedViewActive;
     const savedScreen = document.querySelector("#view-saved");
     if (savedScreen instanceof HTMLElement) {
@@ -594,7 +587,7 @@ export function initInput() {
       stepsDialog.hidden = true;
     }
     window.scrollTo(0, previousScrollPosition);
-    if (shouldRefreshMostLiked && !preserveRecipeListOnOffline) {
+    if (shouldRefreshMostLiked) {
       void loadRecipes(null);
     }
     if (isSavedViewActive) {
@@ -761,7 +754,10 @@ export function initInput() {
     const guestLikeKey = `anonymous-recipe-like-${recipeId}`;
     const previousGuestLike = localStorage.getItem(guestLikeKey);
     const token = localStorage.getItem("token");
-    const wasLiked = previousRecipe.sudah_like === true;
+    const wasLiked =
+      token || previousGuestLike === null
+        ? previousRecipe.sudah_like === true
+        : previousGuestLike === "true";
     const isLiked = !wasLiked;
     const prevCount = Math.max(0, Number(previousRecipe.jumlah_like) || 0);
     const optimisticCount = isLiked ? prevCount + 1 : Math.max(0, prevCount - 1);
@@ -826,7 +822,9 @@ export function initInput() {
       }
       updateRecipeLikeState(previousRecipe.sudah_like === true);
       updateRecipeCardLikeCount(activeRecipe);
-      setDetailFeedback(error.message);
+      setDetailFeedback(
+        getStatusMessage(error, error.message || "Aksi resep gagal."),
+      );
     } finally {
       isLikeSubmitting = false;
     }
@@ -1026,7 +1024,6 @@ export function initInput() {
         ...visibleRecipes.map((recipe) =>
           createRecipeCard(recipe, {
             searchedIngredientCount,
-            maxIngredientCount: MAX_TOTAL_INGREDIENTS,
           }),
         ),
       );
@@ -1097,8 +1094,9 @@ export function initInput() {
   mainIngredientInput.addEventListener("input", () => {
     updateIngredientCount();
     updateFilterButtonState();
-    const val = mainIngredientInput.value;
-    if (val.includes(",")) {
+  });
+  mainIngredientInput.addEventListener("blur", () => {
+    if (mainIngredientInput.value.includes(",")) {
       showValidationDialog(
         "Bahan utama hanya boleh diisi satu jenis bahan saja, masukkan bahan lainnya di kolom bahan tambahan",
       );
@@ -1106,11 +1104,21 @@ export function initInput() {
   });
 
   additionalIngredientsInput.addEventListener("input", () => {
-    updateIngredientCount({ notifyLimit: true });
+    updateIngredientCount();
     updateFilterButtonState();
-    const val = additionalIngredientsInput.value;
-    if (/^\s*[,;\n]/.test(val)) {
-      showValidationDialog("Format penulisan bahan tambahan tidak valid (tidak boleh diawali koma)");
+  });
+  additionalIngredientsInput.addEventListener("blur", () => {
+    const rawValue = additionalIngredientsInput.value;
+    const separatorCount = (rawValue.match(/[,.;\n]/g) || []).length;
+    if (/^\s*[,;\n]/.test(rawValue)) {
+      showValidationDialog(
+        "Format penulisan bahan tambahan tidak valid (tidak boleh diawali koma)",
+      );
+    } else if (
+      getIngredients(rawValue).length > MAX_ADDITIONAL_INGREDIENTS ||
+      separatorCount >= MAX_ADDITIONAL_INGREDIENTS
+    ) {
+      showValidationDialog("Sudah mencapai batas maksimum bahan");
     }
   });
 
@@ -1178,8 +1186,21 @@ export function initInput() {
       return;
     }
 
+    const additionalValue = additionalIngredientsInput.value;
+    if (/^\s*[,;\n]/.test(additionalValue)) {
+      showValidationDialog(
+        "Format penulisan bahan tambahan tidak valid (tidak boleh diawali koma)",
+      );
+      return;
+    }
+
     const ingredientTotal = updateIngredientCount();
-    if (ingredientTotal > MAX_ADDITIONAL_INGREDIENTS) {
+    const additionalSeparatorCount =
+      (additionalValue.match(/[,.;\n]/g) || []).length;
+    if (
+      ingredientTotal > MAX_ADDITIONAL_INGREDIENTS ||
+      additionalSeparatorCount >= MAX_ADDITIONAL_INGREDIENTS
+    ) {
       showValidationDialog("Sudah mencapai batas maksimum bahan");
       return;
     }
@@ -1293,7 +1314,10 @@ export function initInput() {
   });
 
   updateFilterButtonState();
-  void loadRecipes(null);
+  if (!initialViewState.recipe && !initialViewState.view) {
+    loadDeferredImages(searchPanel);
+    void loadRecipes(null);
+  }
   syncRecipeOfflineStatus();
 
   return {

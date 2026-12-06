@@ -58,7 +58,7 @@ body.is-offline > .auth-back[aria-disabled="true"] {
 .google-auth-error p {
   flex: 1 1 auto;
   margin: 0;
-  font-family: "Open Sans", sans-serif;
+  font-family: var(--font-body);
   font-size: clamp(8px, 2.73vw, 12px);
   line-height: clamp(20px, 6.82vw, 30px);
 }

@@ -34,6 +34,21 @@ body {
   background: var(--charcoal);
 }
 
+html:has(dialog[open]),
+body:has(dialog[open]) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.app-shell:has(dialog[open]) {
+  overflow: hidden !important;
+}
+
+.app-shell:has(dialog[open])
+  :is(.recipe-detail, .profile-screen, .steps-card-content) {
+  overflow: hidden !important;
+}
+
 button,
 input {
   font: inherit;

@@ -3,7 +3,7 @@
   --forgot-coral: #d05756;
   --forgot-cream: #ffeeb5;
   --forgot-text: #252525;
-  font-family: "Montserrat", sans-serif;
+  font-family: var(--font-heading);
   color: var(--forgot-text);
   background: #ffffff;
   font-synthesis: none;
@@ -176,7 +176,7 @@ body.is-offline .reset-form {
   background: #ffffff;
   box-shadow: 0 4px 10px rgb(0 0 0 / 25%);
   color: #333333;
-  font-family: "Open Sans", sans-serif;
+  font-family: var(--font-body);
   font-size: 14px;
   font-weight: 600;
 }

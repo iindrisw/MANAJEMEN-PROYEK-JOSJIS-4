@@ -1,3 +1,5 @@
+import { loadDeferredImages } from "./modules/input.js?v=20261206-1";
+
 export function initHumberger() {
   const menuButtons = document.querySelectorAll(".menu-button");
   const navigation = document.querySelector("#bottom-nav");
@@ -143,6 +145,7 @@ export function initHumberger() {
 
     if (isOpen) {
       updateActiveDrawerLink();
+      loadDeferredImages(navigation);
       navigation.hidden = false;
       drawerBackdrop.hidden = false;
       requestAnimationFrame(() => {

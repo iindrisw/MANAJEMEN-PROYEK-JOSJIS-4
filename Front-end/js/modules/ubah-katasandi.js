@@ -11,12 +11,13 @@ import {
   getStatusMessage,
   NETWORK_CONNECTION_ERROR_MESSAGE,
   onNetworkAvailabilityChange,
-} from "./status.js";
+} from "./status.js?v=20261205-1";
 import {
   blockUnsupportedCharacters,
   containsUnsupportedCharacter,
+  loadDeferredImages,
   PASSWORD_ERROR_MESSAGE,
-} from "./input.js";
+} from "./input.js?v=20261206-1";
 
 export function initUbahKataSandi() {
   const passwordDialog = document.querySelector("#profile-password-dialog");
@@ -278,6 +279,7 @@ export function initUbahKataSandi() {
   function openPasswordPanel() {
     resetForm();
     if (passwordDialog instanceof HTMLDialogElement) {
+      loadDeferredImages(passwordDialog);
       passwordDialog.show();
       if (profileTitle instanceof HTMLElement) {
         profileTitle.textContent = "UBAH KATA SANDI";

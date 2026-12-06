@@ -7,14 +7,14 @@ import {
   getStatusMessage,
   setOfflineFromError,
   showGoogleAuthError,
-} from "./status.js";
+} from "./status.js?v=20261205-1";
 import {
   blockUnsupportedCharacters,
   containsUnsupportedCharacter,
   containsUnsupportedEmailCharacter,
   EMAIL_ERROR_MESSAGE,
   PASSWORD_ERROR_MESSAGE,
-} from "./input.js";
+} from "./input.js?v=20261206-1";
 
 const GOOGLE_CLIENT_ID =
   "105928934373-ai6hsqd7o7h985it0v6ngja0f62qs1aa.apps.googleusercontent.com";

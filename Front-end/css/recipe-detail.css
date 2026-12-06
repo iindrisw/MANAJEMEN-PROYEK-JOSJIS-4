@@ -86,7 +86,7 @@ html.is-restoring-cooking #cooking-mode-screen {
 
 .detail-page-title {
   position: absolute;
-  top: 39px;
+  top: 24px;
   left: 50%;
   width: min(316px, calc(100% - 104px));
   margin: 0;
@@ -922,6 +922,15 @@ body:has(#recipe-detail:not([hidden])) .recipe-list-scrollbar {
   opacity: 0.6;
 }
 
+.recipe-steps-screen.is-offline .steps-empty-state {
+  color: #777777;
+  font-size: clamp(9px, 2.73vw, 12px);
+}
+
+.recipe-steps-screen.is-offline .recipe-steps-list {
+  display: none;
+}
+
 .recipe-steps-list .step-item {
   min-width: 0;
   min-height: 140px;
@@ -1030,7 +1039,7 @@ body:has(#recipe-detail:not([hidden])) .recipe-list-scrollbar {
 
 .cooking-mode-page-title {
   position: absolute;
-  top: 29px;
+  top: 28px;
   left: 50%;
   width: 316px;
   transform: translateX(-50%);
@@ -1104,11 +1113,13 @@ body:has(#recipe-detail:not([hidden])) .recipe-list-scrollbar {
   overflow-wrap: anywhere;
 }
 
-.cooking-mode-step.is-empty .cooking-mode-step-title {
+.cooking-mode-step.is-empty .cooking-mode-step-title,
+#cooking-mode-screen.is-offline .cooking-mode-step-title {
   display: none;
 }
 
-.cooking-mode-step.is-empty .cooking-mode-step-description {
+.cooking-mode-step.is-empty .cooking-mode-step-description,
+#cooking-mode-screen.is-offline .cooking-mode-step-description {
   top: 50%;
   right: 12px;
   left: 12px;
@@ -1116,7 +1127,7 @@ body:has(#recipe-detail:not([hidden])) .recipe-list-scrollbar {
   height: auto;
   transform: translateY(-50%);
   color: #777777;
-  font-size: 12px;
+  font-size: clamp(9px, 2.73vw, 12px);
   line-height: 1.5;
 }
 

@@ -1,7 +1,7 @@
 import { API_BASE_URL } from "./api.js";
 
 export const NETWORK_CONNECTION_ERROR_MESSAGE =
-  "Tidak ada koneksi internet. Coba lagi saat terhubung";
+  "Tidak ada koneksi internet. Coba lagi saat terhubung.";
 
 const NETWORK_CHECK_INTERVAL_MS = 2000;
 const NETWORK_CHECK_TIMEOUT_MS = 4000;
@@ -227,8 +227,11 @@ export function bindRecipeOfflineStatus({
   detailFeedback,
   networkStatus,
   emptyState,
+  stepsScreen,
+  stepsFeedback,
+  cookingScreen,
+  cookingFeedback,
   isHomeListVisible,
-  onGoHomeOffline,
   onHomeOnline,
   getActiveRecipe,
   getActiveRecipeCard,
@@ -236,9 +239,10 @@ export function bindRecipeOfflineStatus({
 }) {
   assertStatusElements(detailScreen, detailFeedback);
   assertStatusElements(networkStatus, emptyState);
+  assertStatusElements(stepsScreen, stepsFeedback);
+  assertStatusElements(cookingScreen, cookingFeedback);
   if (
     typeof isHomeListVisible !== "function" ||
-    typeof onGoHomeOffline !== "function" ||
     typeof onHomeOnline !== "function" ||
     typeof getActiveRecipe !== "function" ||
     typeof getActiveRecipeCard !== "function" ||
@@ -247,16 +251,56 @@ export function bindRecipeOfflineStatus({
     throw new Error("Tidak ada koneksi internet. Coba lagi saat terhubung.");
   }
 
+  let subviewStatus = null;
+
+  function showSubviewOfflineStatus(containerElement, messageElement) {
+    if (subviewStatus) {
+      return;
+    }
+    subviewStatus = {
+      containerElement,
+      messageElement,
+      message: messageElement.textContent,
+      hidden: messageElement.hidden,
+    };
+    containerElement.classList.add("is-offline");
+    messageElement.textContent = NETWORK_CONNECTION_ERROR_MESSAGE;
+    messageElement.hidden = false;
+  }
+
+  function clearSubviewOfflineStatus() {
+    if (!subviewStatus) {
+      return;
+    }
+    subviewStatus.containerElement.classList.remove("is-offline");
+    subviewStatus.messageElement.textContent = subviewStatus.message;
+    subviewStatus.messageElement.hidden = subviewStatus.hidden;
+    subviewStatus = null;
+  }
+
   function handleOffline() {
     if (isHomeListVisible()) {
       showOfflineListStatus(networkStatus, emptyState);
       return;
     }
 
-    onGoHomeOffline();
+    if (!stepsScreen.hidden) {
+      showSubviewOfflineStatus(stepsScreen, stepsFeedback);
+      return;
+    }
+
+    if (!cookingScreen.hidden) {
+      showSubviewOfflineStatus(cookingScreen, cookingFeedback);
+      return;
+    }
+
+    if (!detailScreen.hidden) {
+      showOfflineStatus(detailScreen, detailFeedback);
+    }
   }
 
   function handleOnline() {
+    clearSubviewOfflineStatus();
     clearOfflineListStatus(networkStatus, emptyState);
     if (isHomeListVisible()) {
       onHomeOnline();

@@ -376,7 +376,7 @@
   position: absolute;
   z-index: 3;
   top: 389px;
-  left: 45px;
+  left: max(45px, calc(50% - 175px));
   width: 119px;
   height: 37px;
   min-height: 37px;
@@ -395,16 +395,16 @@
   position: absolute;
   z-index: 2;
   top: 373px;
-  left: 32px;
+  left: 50%;
   display: block;
-  width: 376px;
+  width: min(376px, calc(100vw - 64px));
   height: 298px;
   padding: 0;
   border-radius: 10px;
   background: transparent;
   opacity: 0;
   pointer-events: none;
-  transform: translateY(-10px) scale(0.98);
+  transform: translateX(-50%) translateY(-10px) scale(0.98);
   transform-origin: top center;
   transition:
     opacity 220ms ease,
@@ -417,7 +417,7 @@
 .filter-panel.is-open {
   opacity: 1;
   pointer-events: auto;
-  transform: translateY(0) scale(1);
+  transform: translateX(-50%) translateY(0) scale(1);
   transition-delay: 0s;
   visibility: visible;
 }
@@ -461,22 +461,25 @@
 }
 
 .filter-options {
-  position: relative;
-  height: 17px;
+  display: flex;
+  min-height: 17px;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px 12px;
   margin-top: 13px;
 }
 
 .filter-options-allergens {
-  display: block;
+  width: 100%;
 }
 
 .filter-options-preferences {
-  display: block;
+  width: 100%;
 }
 
 .filter-option {
-  position: absolute;
-  top: 0;
+  position: static;
   display: inline-flex;
   min-width: 0;
   align-items: center;
@@ -487,26 +490,6 @@
   font-size: 12px;
   line-height: 17px;
   white-space: nowrap;
-}
-
-.filter-options-allergens .filter-option:nth-child(1) {
-  left: 50px;
-}
-
-.filter-options-allergens .filter-option:nth-child(2) {
-  left: 133px;
-}
-
-.filter-options-allergens .filter-option:nth-child(3) {
-  left: 217px;
-}
-
-.filter-options-preferences .filter-option:nth-child(1) {
-  left: 49px;
-}
-
-.filter-options-preferences .filter-option:nth-child(2) {
-  left: 187px;
 }
 
 .filter-option input {
@@ -621,13 +604,11 @@
 @media (max-width: 767px) {
   .app-shell {
     --filter-panel-top: max(16px, min(373px, calc(100vh - 314px)));
-    --filter-panel-left: 32px;
     --filter-panel-width: min(376px, calc(100% - 64px));
   }
 
   .app-shell .filter-panel {
     top: var(--filter-panel-top);
-    left: var(--filter-panel-left);
     width: var(--filter-panel-width);
     max-height: calc(100vh - 32px);
     overflow-y: auto;
@@ -635,8 +616,7 @@
 
   .app-shell .button-filter.is-selected {
     top: calc(var(--filter-panel-top) + 16px);
-    right: auto;
-    left: calc(var(--filter-panel-left) + 13px);
+    left: max(45px, calc(50% - 175px));
   }
 
   .app-shell .filter-group {
@@ -647,16 +627,16 @@
 
   .app-shell .filter-options {
     display: flex;
-    height: auto;
     min-height: 17px;
     flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
     gap: 8px 12px;
     margin-top: 10px;
   }
 
   .app-shell .filter-options .filter-option {
     position: static;
-    left: auto;
   }
 
   .app-shell .filter-close {
@@ -683,13 +663,6 @@
 }
 
 @media (min-width: 768px) {
-  .app-shell {
-    --filter-panel-right: max(
-      clamp(32px, 5vw, 80px),
-      calc((100vw - 1120px) / 2)
-    );
-  }
-
   .app-shell .panel-heading .section-label {
     width: min(100%, 1120px);
     max-width: min(100%, 1120px);
@@ -699,13 +672,11 @@
   }
 
   .app-shell .filter-panel {
-    right: var(--filter-panel-right);
-    left: auto;
+    left: 50%;
   }
 
   .app-shell .button-filter.is-selected {
-    right: calc(var(--filter-panel-right) + 244px);
-    left: auto;
+    left: max(45px, calc(50% - 175px));
   }
 }
 

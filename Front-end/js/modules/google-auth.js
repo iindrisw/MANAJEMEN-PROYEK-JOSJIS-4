@@ -2,7 +2,7 @@ import {
   API_BASE_URL,
   GOOGLE_AUTH_CONNECTION_ERROR_MESSAGE,
 } from "./api.js";
-import { getStatusMessage } from "./status.js";
+import { getStatusMessage } from "./status.js?v=20261205-1";
 const GOOGLE_CLIENT_ID = "ISI_CLIENT_ID_KAMU.apps.googleusercontent.com";
 
 export function initGoogleAuth() {

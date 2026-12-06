@@ -6,14 +6,14 @@ import {
   getStatusMessage,
   NETWORK_CONNECTION_ERROR_MESSAGE,
   onNetworkAvailabilityChange,
-} from "./status.js";
+} from "./status.js?v=20261205-1";
 import {
   blockUnsupportedCharacters,
   containsUnsupportedCharacter,
   containsUnsupportedEmailCharacter,
   EMAIL_ERROR_MESSAGE,
   PASSWORD_ERROR_MESSAGE,
-} from "./input.js";
+} from "./input.js?v=20261206-1";
 
 document.addEventListener("DOMContentLoaded", () => {
 

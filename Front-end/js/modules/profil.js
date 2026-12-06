@@ -12,7 +12,8 @@ import {
   onNetworkAvailabilityChange,
   showOfflineStatus,
   showUnavailableStatus,
-} from "./status.js";
+} from "./status.js?v=20261205-1";
+import { loadDeferredImages } from "./input.js?v=20261206-1";
 
 export function initProfile() {
   const appShell = document.querySelector(".app-shell");
@@ -91,8 +92,18 @@ export function initProfile() {
   function setProfileView(isOpen) {
     document.documentElement.classList.remove("is-restoring-profile");
     if (appShell) appShell.classList.toggle("is-profile-view", isOpen);
-    if (profileView) profileView.hidden = !isOpen;
-    if (searchPanel) searchPanel.hidden = false;
+    if (profileView) {
+      profileView.hidden = !isOpen;
+      if (isOpen) {
+        loadDeferredImages(profileView);
+      }
+    }
+    if (searchPanel) {
+      searchPanel.hidden = false;
+      if (isOpen) {
+        loadDeferredImages(searchPanel);
+      }
+    }
     if (recipeContent) recipeContent.hidden = isOpen;
 
     if (savedView && isOpen) {
@@ -353,6 +364,9 @@ export function initProfile() {
     showNameStatus("");
     if (nameNextInput instanceof HTMLInputElement) {
       nameNextInput.value = getCurrentDisplayName();
+    }
+    if (nameDialog instanceof HTMLDialogElement) {
+      loadDeferredImages(nameDialog);
     }
     openDialog(nameDialog);
     if (nameNextInput instanceof HTMLInputElement) nameNextInput.focus();

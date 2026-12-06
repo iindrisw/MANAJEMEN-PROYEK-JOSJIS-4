@@ -7,9 +7,15 @@ import {
 import {
   API_BASE_URL,
 } from "./api.js";
-import { getStatusMessage, onNetworkAvailabilityChange } from "./status.js";
+import {
+  getStatusMessage,
+  NETWORK_CONNECTION_ERROR_MESSAGE,
+  onNetworkAvailabilityChange,
+} from "./status.js?v=20261205-1";
+import { loadDeferredImages } from "./input.js?v=20261206-1";
 
-const ITEMS_PER_PAGE = 6;
+const MOBILE_ITEMS_PER_PAGE = 6;
+const DESKTOP_ITEMS_PER_PAGE = 24;
 
 export function initHalamanSimpan() {
   const appShell = document.querySelector(".app-shell");
@@ -43,6 +49,10 @@ export function initHalamanSimpan() {
   }
 
   const homeTitle = sectionLabel.textContent;
+  const desktopRecipeMedia = window.matchMedia("(min-width: 768px)");
+  let itemsPerPage = desktopRecipeMedia.matches
+    ? DESKTOP_ITEMS_PER_PAGE
+    : MOBILE_ITEMS_PER_PAGE;
   let savedRecipes = [];
   let currentPage = 1;
   let currentSearchQuery = "";
@@ -56,6 +66,9 @@ export function initHalamanSimpan() {
     appShell.classList.toggle("is-saved-view", isOpen);
     savedScreen.hidden = !isOpen;
     searchPanel.hidden = false;
+    if (isOpen) {
+      loadDeferredImages(searchPanel);
+    }
     recipeContent.hidden = isOpen;
 
     // Sembunyikan Tampilan Profil jika Halaman Simpan dibuka
@@ -165,7 +178,7 @@ export function initHalamanSimpan() {
 
   function renderCurrentPage(animate = false) {
     const filteredRecipes = getFilteredRecipes();
-    const totalPages = Math.ceil(filteredRecipes.length / ITEMS_PER_PAGE);
+    const totalPages = Math.ceil(filteredRecipes.length / itemsPerPage);
     const render = () => {
       recipeGrid.replaceChildren();
 
@@ -178,10 +191,10 @@ export function initHalamanSimpan() {
       }
 
       emptyState.hidden = true;
-      const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+      const startIndex = (currentPage - 1) * itemsPerPage;
       const pageRecipes = filteredRecipes.slice(
         startIndex,
-        startIndex + ITEMS_PER_PAGE,
+        startIndex + itemsPerPage,
       );
 
       for (const recipe of pageRecipes) {
@@ -246,6 +259,19 @@ export function initHalamanSimpan() {
     currentPage = 1;
     renderCurrentPage(true);
   });
+  desktopRecipeMedia.addEventListener("change", (event) => {
+    const nextItemsPerPage = event.matches
+      ? DESKTOP_ITEMS_PER_PAGE
+      : MOBILE_ITEMS_PER_PAGE;
+    if (nextItemsPerPage === itemsPerPage) {
+      return;
+    }
+
+    const firstRecipeIndex = (currentPage - 1) * itemsPerPage;
+    itemsPerPage = nextItemsPerPage;
+    currentPage = Math.floor(firstRecipeIndex / itemsPerPage) + 1;
+    renderCurrentPage();
+  });
   searchForm.addEventListener("submit", (event) => {
     event.preventDefault();
     if (!currentSearchQuery || getFilteredRecipes().length > 0) {
@@ -293,6 +319,9 @@ export function initHalamanSimpan() {
   onNetworkAvailabilityChange((online) => {
     if (online && !savedScreen.hidden) {
       void loadSavedRecipes();
+    } else if (!online && !savedScreen.hidden) {
+      emptyState.textContent = NETWORK_CONNECTION_ERROR_MESSAGE;
+      emptyState.hidden = false;
     }
   });
 
