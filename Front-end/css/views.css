@@ -35,6 +35,25 @@
   justify-content: stretch;
 }
 
+html.is-mobile-layout .app-shell {
+  width: min(100%, var(--mobile-layout-width, 100vw));
+}
+
+html.is-mobile-layout .recipe-content {
+  padding: 56px 16px 12px;
+}
+
+html.is-mobile-layout .recipe-grid,
+html.is-mobile-layout .saved-screen .recipe-grid,
+html.is-mobile-layout.is-saved-view .saved-screen .recipe-grid {
+  width: 100%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 14px;
+  row-gap: 18px;
+  margin-right: auto;
+  margin-left: auto;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .app-shell > .search-panel button:not(.mix-button):not(.menu-button):not(.microphone-button):hover:not(:disabled):not(:focus-visible),
   .app-shell > .recipe-content button:hover:not(:disabled):not(:focus-visible) {

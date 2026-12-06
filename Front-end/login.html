@@ -10,23 +10,15 @@
         navigator.maxTouchPoints > 0 ||
         window.matchMedia("(pointer: coarse)").matches;
       const screenWidth = window.screen.width;
-      const visualViewportScale = window.visualViewport
-        ? window.visualViewport.scale
-        : 1;
-      const targetWidth = Math.min(
-        screenWidth,
-        Math.round(window.innerWidth * visualViewportScale),
-      );
 
       if (
         viewport instanceof HTMLMetaElement &&
         hasTouchInput &&
-        Number.isFinite(targetWidth) &&
-        targetWidth >= 250 &&
-        targetWidth <= 1024 &&
-        window.innerWidth > targetWidth + 32
+        Number.isFinite(screenWidth) &&
+        screenWidth >= 250 &&
+        screenWidth <= 1024
       ) {
-        viewport.content = `width=${targetWidth}, initial-scale=1.0`;
+        viewport.content = `width=${screenWidth}, initial-scale=1.0`;
       }
     })();
   </script>
