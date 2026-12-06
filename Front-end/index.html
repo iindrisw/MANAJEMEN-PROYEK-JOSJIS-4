@@ -10,20 +10,24 @@
           navigator.maxTouchPoints > 0 ||
           window.matchMedia("(pointer: coarse)").matches;
         const screenWidth = window.screen.width;
+        const visualViewportScale = window.visualViewport
+          ? window.visualViewport.scale
+          : 1;
+        const targetWidth = Math.min(
+          screenWidth,
+          Math.round(window.innerWidth * visualViewportScale),
+        );
 
         if (
           viewport instanceof HTMLMetaElement &&
           hasTouchInput &&
-          Number.isFinite(screenWidth) &&
-          screenWidth >= 250 &&
-          screenWidth <= 1024
+          Number.isFinite(targetWidth) &&
+          targetWidth >= 250 &&
+          targetWidth <= 1024 &&
+          window.innerWidth > targetWidth + 32
         ) {
-          viewport.content = `width=${screenWidth}, initial-scale=1.0`;
+          viewport.content = `width=${targetWidth}, initial-scale=1.0`;
           document.documentElement.classList.add("is-mobile-layout");
-          document.documentElement.style.setProperty(
-            "--mobile-layout-width",
-            `${screenWidth}px`,
-          );
         }
       })();
     </script>
@@ -38,13 +42,13 @@
       href="https://fonts.googleapis.com/css2?family=Montagu+Slab:wght@400&family=Montserrat:wght@400;500;600;700&family=Open+Sans:wght@400;600;700&family=Roboto:wght@400&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="css/base.css?v=20261205-1" />
+    <link rel="stylesheet" href="css/base.css?v=20261206-3" />
     <link rel="stylesheet" href="css/components.css" />
     <link rel="stylesheet" href="css/search.css?v=20261205-3" />
     <link rel="stylesheet" href="css/recipes.css?v=20261204-4" />
     <link rel="stylesheet" href="css/recipe-detail.css?v=20261206-2" />
-    <link rel="stylesheet" href="css/views.css?v=20261206-2" />
-    <link rel="stylesheet" href="css/hamburger.css?v=20261204-4" />
+    <link rel="stylesheet" href="css/views.css?v=20261206-3" />
+    <link rel="stylesheet" href="css/hamburger.css?v=20261206-3" />
     <link rel="stylesheet" href="css/profil.css?v=20261204-4" />
     <link rel="stylesheet" href="css/tailwind.css" />
     <link rel="stylesheet" href="css/ubah-katasandi.css?v=20261204-4" />

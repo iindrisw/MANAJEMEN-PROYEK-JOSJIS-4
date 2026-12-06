@@ -10,21 +10,29 @@
         navigator.maxTouchPoints > 0 ||
         window.matchMedia("(pointer: coarse)").matches;
       const screenWidth = window.screen.width;
+      const visualViewportScale = window.visualViewport
+        ? window.visualViewport.scale
+        : 1;
+      const targetWidth = Math.min(
+        screenWidth,
+        Math.round(window.innerWidth * visualViewportScale),
+      );
 
       if (
         viewport instanceof HTMLMetaElement &&
         hasTouchInput &&
-        Number.isFinite(screenWidth) &&
-        screenWidth >= 250 &&
-        screenWidth <= 1024
+        Number.isFinite(targetWidth) &&
+        targetWidth >= 250 &&
+        targetWidth <= 1024 &&
+        window.innerWidth > targetWidth + 32
       ) {
-        viewport.content = `width=${screenWidth}, initial-scale=1.0`;
+        viewport.content = `width=${targetWidth}, initial-scale=1.0`;
       }
     })();
   </script>
   <title>Racik Rasa - Masuk Akun</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="stylesheet" href="css/base.css?v=20261205-1">
+  <link rel="stylesheet" href="css/base.css?v=20261206-3">
   <link rel="stylesheet" href="css/login.css?v=20261204-5">
   <link rel="stylesheet" href="css/status.css?v=20261204-7">
 </head>

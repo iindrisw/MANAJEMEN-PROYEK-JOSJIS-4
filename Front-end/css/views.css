@@ -35,14 +35,6 @@
   justify-content: stretch;
 }
 
-html.is-mobile-layout .app-shell {
-  width: min(100%, var(--mobile-layout-width, 100vw));
-}
-
-html.is-mobile-layout .recipe-content {
-  padding: 56px 16px 12px;
-}
-
 html.is-mobile-layout .recipe-grid,
 html.is-mobile-layout .saved-screen .recipe-grid,
 html.is-mobile-layout.is-saved-view .saved-screen .recipe-grid {
@@ -52,6 +44,17 @@ html.is-mobile-layout.is-saved-view .saved-screen .recipe-grid {
   row-gap: 18px;
   margin-right: auto;
   margin-left: auto;
+}
+
+html.is-mobile-layout .recipe-content,
+html.is-mobile-layout .saved-screen {
+  min-height: calc(100vh - 354px);
+  min-height: calc(100dvh - 354px);
+  padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+}
+
+html.is-mobile-layout .pagination {
+  margin-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 @media (hover: hover) and (pointer: fine) {

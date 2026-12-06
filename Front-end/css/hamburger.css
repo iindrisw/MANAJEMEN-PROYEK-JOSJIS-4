@@ -48,6 +48,12 @@
   will-change: transform;
 }
 
+html.is-mobile-layout .menu-drawer {
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
 .menu-drawer.is-open {
   opacity: 1;
   pointer-events: auto;

@@ -92,6 +92,18 @@ button:focus {
   zoom: 1;
 }
 
+html.is-mobile-layout,
+html.is-mobile-layout body,
+html.is-mobile-layout .app-shell {
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+html.is-mobile-layout body {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
 @media (max-width: 439px) {
   .app-shell {
     min-height: 100vh;
