@@ -41,6 +41,16 @@ export function initUbahKataSandi() {
   ];
   let isSubmitting = false;
 
+  if (passwordCurrentInput instanceof HTMLInputElement) {
+    passwordCurrentInput.placeholder = "Masukkan Kata Sandi Lama";
+  }
+  if (passwordNextInput instanceof HTMLInputElement) {
+    passwordNextInput.placeholder = "8–64 karakter (huruf & angka)";
+  }
+  if (passwordConfirmInput instanceof HTMLInputElement) {
+    passwordConfirmInput.placeholder = "Ulangi Kata Sandi Baru";
+  }
+
   function setFieldError(input, message) {
     if (!(input instanceof HTMLInputElement)) return;
     const error = document.querySelector(`#${input.id}-error`);
@@ -353,8 +363,6 @@ export function initUbahKataSandi() {
     if (successModal instanceof HTMLDialogElement) successModal.close();
   });
 
-  // Pulihkan form ubah kata sandi setelah refresh (?view=profile&panel=password).
-  // initProfile sudah memulihkan halaman profilnya lebih dulu (urutan di main.js).
   if (readViewState().panel === "password") {
     if (localStorage.getItem("token")) {
       openPasswordPanel();
