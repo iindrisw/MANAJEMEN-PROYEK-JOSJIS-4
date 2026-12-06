@@ -653,6 +653,7 @@ export function initInput() {
       return;
     }
 
+    window.dispatchEvent(new Event("recipe:stop-voice"));
     activeRecipeCard = card;
     if (restore) {
       updateViewState({ recipe: recipeId });
@@ -944,7 +945,7 @@ export function initInput() {
     currentPage = page;
     recipeGrid.classList.toggle("is-most-liked", !search);
     emptyState.textContent = "Memuat resep...";
-    emptyState.hidden = !networkStatus.hidden;
+    emptyState.hidden = search?.type === "ingredients" || !networkStatus.hidden;
     recipeGrid.replaceChildren();
     recipeGrid.style.opacity = "0";
     pagination.replaceChildren();
@@ -1031,14 +1032,14 @@ export function initInput() {
         recipeGrid.style.opacity = "";
       });
       if (visibleRecipes.length === 0) {
-        emptyState.textContent = "Data resep tidak tersedia";
-        emptyState.hidden = networkStatus.hidden;
         if (search?.type === "ingredients" && page === 1) {
+          emptyState.hidden = true;
           showValidationDialog(
             "Kombinasi bahan yang anda masukkan tidak tersedia, mau coba kombinasi bahan lain?",
             { returnToMostLiked: true },
           );
         } else if (search?.type === "name" && page === 1) {
+          emptyState.hidden = networkStatus.hidden;
           showValidationDialog(
             "Resep yang anda masukkan tidak tersedia, mau coba cari resep lain?",
             { returnToMostLiked: true },
@@ -1059,6 +1060,23 @@ export function initInput() {
       );
     } catch (error) {
       if (requestId !== latestRequestId) {
+        return;
+      }
+
+      if (
+        search?.type === "ingredients" &&
+        page === 1 &&
+        error instanceof Error &&
+        (error.message.includes("tidak dikenali") ||
+          error.message.includes("adalah nama menu"))
+      ) {
+        emptyState.hidden = true;
+        recipeGrid.style.opacity = "";
+        updateRecipeListScrollbar();
+        showValidationDialog(
+          "Kombinasi bahan yang anda masukkan tidak tersedia, mau coba kombinasi bahan lain?",
+          { returnToMostLiked: true },
+        );
         return;
       }
 
@@ -1314,11 +1332,11 @@ export function initInput() {
   });
 
   updateFilterButtonState();
+  syncRecipeOfflineStatus();
   if (!initialViewState.recipe && !initialViewState.view) {
     loadDeferredImages(searchPanel);
     void loadRecipes(null);
   }
-  syncRecipeOfflineStatus();
 
   return {
     /**

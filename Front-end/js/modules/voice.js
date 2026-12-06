@@ -1,28 +1,3 @@
-function showVoiceError(message) {
-  const dialog = document.querySelector("#validation-dialog");
-  const dialogMessage = document.querySelector("#validation-message");
-
-  if (dialog instanceof HTMLDialogElement && dialogMessage) {
-    dialogMessage.textContent = message;
-    if (!dialog.open) {
-      dialog.showModal();
-    }
-    return;
-  }
-
-  window.alert(message);
-}
-
-function getRecognitionErrorMessage(error) {
-  if (error === "not-allowed" || error === "service-not-allowed") {
-    return "Izin mikrofon ditolak. Izinkan akses mikrofon melalui pengaturan browser.";
-  }
-  if (error === "no-speech") {
-    return "Suara tidak terdengar. Silakan coba lagi.";
-  }
-  return "Input suara gagal. Silakan coba lagi.";
-}
-
 const BAHAN_DUA_KATA = [
   // Bawang & umbi/rimpang
   "bawang merah",
@@ -304,7 +279,33 @@ function formatTranscriptBahan(rawTranscript) {
 export function initVoice() {
   const SpeechRecognition =
     window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    console.warn("Browser tidak mendukung fitur input suara.");
+    return;
+  }
+
   let activeRecognition = null;
+  let abortActiveRecognition = null;
+  const stopVoiceForNavigation = () => {
+    abortActiveRecognition?.();
+  };
+
+  for (const eventName of [
+    "recipe:navigate-home",
+    "recipe:navigate-saved",
+    "recipe:navigate-profile",
+    "recipe:open-detail-from-saved",
+    "recipe:stop-voice",
+    "popstate",
+    "pagehide",
+  ]) {
+    window.addEventListener(eventName, stopVoiceForNavigation);
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      stopVoiceForNavigation();
+    }
+  });
 
   for (const button of document.querySelectorAll("[data-voice-target]")) {
     const input = document.getElementById(button.dataset.voiceTarget);
@@ -313,13 +314,6 @@ export function initVoice() {
         `Input suara "${button.dataset.voiceTarget}" tidak ditemukan.`,
       );
     }
-    if (!SpeechRecognition) {
-      button.addEventListener("click", () => {
-        showVoiceError("Browser ini belum mendukung fitur input suara.");
-      });
-      continue;
-    }
-
     const recognition = new SpeechRecognition();
     recognition.lang = "id-ID";
     recognition.interimResults = false;
@@ -327,6 +321,8 @@ export function initVoice() {
 
     let isStarting = false;
     let isListening = false;
+    let shouldAbortOnStart = false;
+    let isAborting = false;
 
     function updateButtonState() {
       button.classList.toggle("is-listening", isListening);
@@ -337,10 +333,40 @@ export function initVoice() {
       );
     }
 
+    function abortRecognition() {
+      if (isStarting && !isListening) {
+        shouldAbortOnStart = true;
+        isAborting = true;
+        return;
+      }
+      if (!isListening || (isAborting && !shouldAbortOnStart)) {
+        return;
+      }
+
+      shouldAbortOnStart = false;
+      isAborting = true;
+      try {
+        recognition.abort();
+        isListening = false;
+        if (activeRecognition === recognition) {
+          activeRecognition = null;
+          abortActiveRecognition = null;
+        }
+        updateButtonState();
+      } catch (error) {
+        isAborting = false;
+        console.error("Gagal menghentikan input suara saat navigasi.", error);
+      }
+    }
+
     recognition.addEventListener("start", () => {
       isStarting = false;
       isListening = true;
-      updateButtonState();
+      if (shouldAbortOnStart) {
+        abortRecognition();
+      } else {
+        updateButtonState();
+      }
     });
 
     recognition.addEventListener("result", (event) => {
@@ -377,20 +403,29 @@ export function initVoice() {
     });
 
     recognition.addEventListener("error", (event) => {
+      const shouldShowError = !isAborting;
       isStarting = false;
       isListening = false;
+      shouldAbortOnStart = false;
+      isAborting = false;
       if (activeRecognition === recognition) {
         activeRecognition = null;
+        abortActiveRecognition = null;
       }
       updateButtonState();
-      showVoiceError(getRecognitionErrorMessage(event.error));
+      if (shouldShowError) {
+        console.warn("Speech recognition gagal:", event.error);
+      }
     });
 
     recognition.addEventListener("end", () => {
       isStarting = false;
       isListening = false;
+      shouldAbortOnStart = false;
+      isAborting = false;
       if (activeRecognition === recognition) {
         activeRecognition = null;
+        abortActiveRecognition = null;
       }
       updateButtonState();
     });
@@ -404,21 +439,27 @@ export function initVoice() {
         return;
       }
 
+      shouldAbortOnStart = false;
+      isAborting = false;
       isStarting = true;
       if (activeRecognition && activeRecognition !== recognition) {
         activeRecognition.stop();
       }
       activeRecognition = recognition;
+      abortActiveRecognition = abortRecognition;
       try {
         recognition.start();
-      } catch {
+      } catch (error) {
         isStarting = false;
         isListening = false;
+        shouldAbortOnStart = false;
+        isAborting = false;
         if (activeRecognition === recognition) {
           activeRecognition = null;
+          abortActiveRecognition = null;
         }
         updateButtonState();
-        showVoiceError("Input suara tidak dapat dimulai. Silakan coba lagi.");
+        console.error("Input suara tidak dapat dimulai.", error);
       }
     });
   }
