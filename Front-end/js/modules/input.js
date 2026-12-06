@@ -156,6 +156,7 @@ export function blockUnsupportedCharacters(
 const MAX_ADDITIONAL_INGREDIENTS = 5;
 const MAX_ADDITIONAL_INGREDIENTS_MESSAGE =
   "Sudah mencapai batas maksimum bahan";
+const MAIN_INGREDIENT_SEPARATOR_PATTERN = /[,.;\n]/g;
 const MOBILE_API_PAGES_PER_DISPLAY_PAGE = 1;
 const DESKTOP_API_PAGES_PER_DISPLAY_PAGE = 4;
 
@@ -1132,21 +1133,23 @@ export function initInput() {
     return true;
   }
 
-  let previousMainCommaCount =
-    (mainIngredientInput.value.match(/,/g) || []).length;
+  let previousMainSeparatorCount = (
+    mainIngredientInput.value.match(MAIN_INGREDIENT_SEPARATOR_PATTERN) || []
+  ).length;
   mainIngredientInput.addEventListener("input", (event) => {
-    const currentMainCommaCount =
-      (mainIngredientInput.value.match(/,/g) || []).length;
+    const currentMainSeparatorCount = (
+      mainIngredientInput.value.match(MAIN_INGREDIENT_SEPARATOR_PATTERN) || []
+    ).length;
     updateIngredientCount();
     if (
-      currentMainCommaCount > previousMainCommaCount &&
+      currentMainSeparatorCount > previousMainSeparatorCount &&
       !event.inputType?.startsWith("delete")
     ) {
       showValidationDialog(
         "Bahan utama hanya boleh diisi satu jenis bahan saja, masukkan bahan lainnya di kolom bahan tambahan",
       );
     }
-    previousMainCommaCount = currentMainCommaCount;
+    previousMainSeparatorCount = currentMainSeparatorCount;
     updateFilterButtonState();
   });
 
@@ -1213,7 +1216,7 @@ export function initInput() {
     }
 
     const mainVal = mainIngredientInput.value;
-    if (mainVal.includes(",")) {
+    if (/[,.;\n]/.test(mainVal)) {
       showValidationDialog(
         "Bahan utama hanya boleh diisi satu jenis bahan saja, masukkan bahan lainnya di kolom bahan tambahan",
       );
@@ -1353,9 +1356,9 @@ export function initInput() {
 
   return {
     /**
-     * Pulihkan layar detail / langkah / mode memasak dari URL setelah refresh.
-     * Dipanggil main.js paling akhir agar halaman simpan atau profil tidak
-     * menimpa detail resep yang dipulihkan.
+- Pulihkan layar detail / langkah / mode memasak dari URL setelah refresh.
+- Dipanggil main.js paling akhir agar halaman simpan atau profil tidak
+- menimpa detail resep yang dipulihkan.
      */
     restoreFromUrl() {
       const state = readViewState();
