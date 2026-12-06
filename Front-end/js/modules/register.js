@@ -79,6 +79,9 @@ function renderCustomGoogleButton(container) {
 
 async function handleGoogleRegisterCredential(googleResponse) {
   try {
+    if (!googleResponse?.credential) {
+      throw new Error(GOOGLE_AUTH_CONNECTION_ERROR_MESSAGE);
+    }
     const response = await fetch(`${API_BASE_URL}/auth/google`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -88,17 +91,17 @@ async function handleGoogleRegisterCredential(googleResponse) {
     const result = await response.json().catch(() => null);
 
     if (!result || typeof result !== "object") {
-      throw new Error("Respons server tidak valid.");
+      throw new Error(GOOGLE_AUTH_CONNECTION_ERROR_MESSAGE);
     }
     if (!response.ok || result.status !== "success") {
-      throw new Error(result.message || "Gagal mendaftar via Google.");
+      throw new Error(GOOGLE_AUTH_CONNECTION_ERROR_MESSAGE);
     }
 
     const token = result.data?.token || result.token;
     const user = result.data?.user || result.user;
 
     if (!token) {
-      throw new Error("Token autentikasi tidak ditemukan.");
+      throw new Error(GOOGLE_AUTH_CONNECTION_ERROR_MESSAGE);
     }
 
     localStorage.setItem("token", token);
@@ -109,9 +112,7 @@ async function handleGoogleRegisterCredential(googleResponse) {
     window.location.assign("index.html");
   } catch (error) {
     console.error("Daftar dengan Google gagal:", error);
-    showGoogleAuthError(
-      getStatusMessage(error, GOOGLE_AUTH_CONNECTION_ERROR_MESSAGE),
-    );
+    showGoogleAuthError(GOOGLE_AUTH_CONNECTION_ERROR_MESSAGE);
   }
 }
 
@@ -314,6 +315,10 @@ document.addEventListener("DOMContentLoaded", () => {
       googleIdentity.initialize({
         client_id: GOOGLE_CLIENT_ID,
         callback: handleGoogleRegisterCredential,
+        ux_mode: "popup",
+        context: "signup",
+        cancel_on_tap_outside: false,
+        use_fedcm_for_prompt: false,
       });
       googleIdentity.renderButton(googleButtonTarget, {
         theme: "outline",
