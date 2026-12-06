@@ -82,6 +82,7 @@ async function handleGoogleRegisterCredential(googleResponse) {
     if (!googleResponse?.credential) {
       throw new Error(GOOGLE_AUTH_CONNECTION_ERROR_MESSAGE);
     }
+
     const response = await fetch(`${API_BASE_URL}/auth/google`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },

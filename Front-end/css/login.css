@@ -351,12 +351,16 @@ body {
 @media (hover: hover) and (pointer: fine) {
   .custom-google-button-wrapper:hover .btn-google-custom,
   .btn-google-custom:hover {
-    background-color: #FFFFFF;
+    background-color: #FFFFFF !important;
   }
 }
 
+.custom-google-button-wrapper:active .btn-google-custom {
+  background-color: #FFFFFF !important;
+}
+
 .btn-google-custom:active {
-  background-color: #FFFFFF;
+  background-color: #FFFFFF !important;
 }
 
 .btn-google-login:active {

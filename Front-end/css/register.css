@@ -106,6 +106,21 @@ body {
   text-align: center;
 }
 
+.register-container.is-google-auth-loading > :not(.brand-logo-wrapper):not(#google-auth-pending) {
+  display: none;
+}
+
+.google-auth-pending {
+  margin: 0 0 30px;
+  color: #D05755;
+  font-size: 14px;
+  text-align: center;
+}
+
+.google-auth-pending[hidden] {
+  display: none;
+}
+
 .login-form,
 .register-form {
   width: 100%;
@@ -412,6 +427,10 @@ body {
   .btn-google-custom:hover {
     background-color: #FFFFFF !important;
   }
+}
+
+.custom-google-button-wrapper:active .btn-google-custom {
+  background-color: #FFFFFF !important;
 }
 
 .btn-google-custom:active {

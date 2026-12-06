@@ -140,13 +140,14 @@ html.is-mobile-layout body {
     margin-left: auto;
   }
 
+  /*lebar form input*/
   .app-shell .ingredient-search > .search-field,
   .app-shell .ingredient-row .search-field {
-    width: min(820px, calc(100% - var(--ingredient-count-width) - 30px));
+    width: min(1020px, calc(100% - var(--ingredient-count-width) - 30px));
   }
 
   .app-shell .recipe-search-row {
-    grid-template-columns: minmax(0, 820px) 44px;
+    grid-template-columns: minmax(0, 1020px) 44px;
   }
 
   .app-shell .recipe-content {

@@ -154,6 +154,8 @@ export function blockUnsupportedCharacters(
 }
 
 const MAX_ADDITIONAL_INGREDIENTS = 5;
+const MAX_ADDITIONAL_INGREDIENTS_MESSAGE =
+  "Sudah mencapai batas maksimum bahan";
 const MOBILE_API_PAGES_PER_DISPLAY_PAGE = 1;
 const DESKTOP_API_PAGES_PER_DISPLAY_PAGE = 4;
 
@@ -327,6 +329,7 @@ export function initInput() {
   const emptyState = document.querySelector("#empty-state");
   const pagination = document.querySelector(".pagination");
   const ingredientCount = document.querySelector("#ingredient-count");
+  const mixButton = ingredientSearchForm?.querySelector(".mix-button");
   const filterButton = document.querySelector("#filter-button");
   const validationDialog = document.querySelector("#validation-dialog");
   const validationMessage = document.querySelector("#validation-message");
@@ -372,6 +375,7 @@ export function initInput() {
     !(emptyState instanceof HTMLElement) ||
     !(pagination instanceof HTMLElement) ||
     !(ingredientCount instanceof HTMLElement) ||
+    !(mixButton instanceof HTMLButtonElement) ||
     !(filterButton instanceof HTMLButtonElement) ||
     !(validationDialog instanceof HTMLDialogElement) ||
     !(validationMessage instanceof HTMLElement) ||
@@ -539,6 +543,25 @@ export function initInput() {
     );
 
     return additionalIngredientCount;
+  }
+
+  function updateAdditionalIngredientLimit() {
+    const rawValue = additionalIngredientsInput.value;
+    const separatorCount = (rawValue.match(/[,.;\n]/g) || []).length;
+    const isAtLimit =
+      getIngredients(rawValue).length > MAX_ADDITIONAL_INGREDIENTS ||
+      separatorCount >= MAX_ADDITIONAL_INGREDIENTS;
+    mixButton.disabled = isAtLimit;
+    return isAtLimit;
+  }
+
+  function validateAdditionalIngredientLimit() {
+    if (!updateAdditionalIngredientLimit()) {
+      return false;
+    }
+
+    showValidationDialog(MAX_ADDITIONAL_INGREDIENTS_MESSAGE);
+    return true;
   }
 
   function setDetailFeedback(message) {
@@ -945,7 +968,7 @@ export function initInput() {
     currentPage = page;
     recipeGrid.classList.toggle("is-most-liked", !search);
     emptyState.textContent = "Memuat resep...";
-    emptyState.hidden = search?.type === "ingredients" || !networkStatus.hidden;
+    emptyState.hidden = !networkStatus.hidden;
     recipeGrid.replaceChildren();
     recipeGrid.style.opacity = "0";
     pagination.replaceChildren();
@@ -1109,38 +1132,35 @@ export function initInput() {
     return true;
   }
 
-  mainIngredientInput.addEventListener("input", () => {
+  let previousMainCommaCount =
+    (mainIngredientInput.value.match(/,/g) || []).length;
+  mainIngredientInput.addEventListener("input", (event) => {
+    const currentMainCommaCount =
+      (mainIngredientInput.value.match(/,/g) || []).length;
     updateIngredientCount();
-    updateFilterButtonState();
-  });
-  mainIngredientInput.addEventListener("blur", () => {
-    if (mainIngredientInput.value.includes(",")) {
+    if (
+      currentMainCommaCount > previousMainCommaCount &&
+      !event.inputType?.startsWith("delete")
+    ) {
       showValidationDialog(
         "Bahan utama hanya boleh diisi satu jenis bahan saja, masukkan bahan lainnya di kolom bahan tambahan",
       );
     }
-  });
-
-  additionalIngredientsInput.addEventListener("input", () => {
-    updateIngredientCount();
+    previousMainCommaCount = currentMainCommaCount;
     updateFilterButtonState();
   });
-  additionalIngredientsInput.addEventListener("blur", () => {
-    const rawValue = additionalIngredientsInput.value;
-    const separatorCount = (rawValue.match(/[,.;\n]/g) || []).length;
-    if (/^\s*[,;\n]/.test(rawValue)) {
-      showValidationDialog(
-        "Format penulisan bahan tambahan tidak valid (tidak boleh diawali koma)",
-      );
-    } else if (
-      getIngredients(rawValue).length > MAX_ADDITIONAL_INGREDIENTS ||
-      separatorCount >= MAX_ADDITIONAL_INGREDIENTS
-    ) {
-      showValidationDialog("Sudah mencapai batas maksimum bahan");
+
+  additionalIngredientsInput.addEventListener("input", (event) => {
+    updateIngredientCount();
+    const isAtLimit = updateAdditionalIngredientLimit();
+    if (isAtLimit && !event.inputType?.startsWith("delete")) {
+      showValidationDialog(MAX_ADDITIONAL_INGREDIENTS_MESSAGE);
     }
+    updateFilterButtonState();
   });
 
   updateIngredientCount();
+  updateAdditionalIngredientLimit();
 
   recipeQueryInput.addEventListener("input", () => {
     updateFilterButtonState();
@@ -1188,6 +1208,10 @@ export function initInput() {
   ingredientSearchForm.addEventListener("submit", (event) => {
     event.preventDefault();
 
+    if (validateAdditionalIngredientLimit()) {
+      return;
+    }
+
     const mainVal = mainIngredientInput.value;
     if (mainVal.includes(",")) {
       showValidationDialog(
@@ -1209,17 +1233,6 @@ export function initInput() {
       showValidationDialog(
         "Format penulisan bahan tambahan tidak valid (tidak boleh diawali koma)",
       );
-      return;
-    }
-
-    const ingredientTotal = updateIngredientCount();
-    const additionalSeparatorCount =
-      (additionalValue.match(/[,.;\n]/g) || []).length;
-    if (
-      ingredientTotal > MAX_ADDITIONAL_INGREDIENTS ||
-      additionalSeparatorCount >= MAX_ADDITIONAL_INGREDIENTS
-    ) {
-      showValidationDialog("Sudah mencapai batas maksimum bahan");
       return;
     }
 
