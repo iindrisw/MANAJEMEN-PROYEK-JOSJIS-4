@@ -392,7 +392,16 @@ export function initProfile() {
   });
 
   btnConfirmLogout?.addEventListener("click", async () => {
+    if (btnConfirmLogout instanceof HTMLButtonElement) {
+      if (btnConfirmLogout.disabled) return;
+      btnConfirmLogout.disabled = true;
+    }
+
     const token = localStorage.getItem("token");
+    clearAuthState();
+    if (logoutModal instanceof HTMLDialogElement) logoutModal.close();
+    setProfileView(false);
+
     if (token) {
       try {
         await fetch(`${API_BASE_URL}/auth/logout`, {
@@ -407,9 +416,6 @@ export function initProfile() {
       }
     }
 
-    clearAuthState();
-    if (logoutModal instanceof HTMLDialogElement) logoutModal.close();
-    setProfileView(false);
     window.location.assign(window.location.pathname);
   });
 

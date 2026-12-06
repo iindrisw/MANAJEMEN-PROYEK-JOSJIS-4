@@ -376,6 +376,7 @@ html.is-restoring-profile .profile-screen {
   height: 40px;
   flex: 0 0 102px;
   padding: 0 8px;
+  touch-action: manipulation;
   font-size: 14px;
   line-height: 21px;
   letter-spacing: 1px;

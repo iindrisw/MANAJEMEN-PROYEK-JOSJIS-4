@@ -1,5 +1,6 @@
 import {
   API_BASE_URL,
+  GOOGLE_AUTH_HANDOFF_KEY,
   GOOGLE_AUTH_CONNECTION_ERROR_MESSAGE,
 } from "./api.js";
 import {
@@ -78,6 +79,10 @@ function renderCustomGoogleButton(container) {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+  if (new URLSearchParams(window.location.search).has("google_auth_error")) {
+    showGoogleAuthError(GOOGLE_AUTH_CONNECTION_ERROR_MESSAGE);
+  }
+
   const setOffline = bindOfflinePage(
     document.querySelector("#auth-offline-message")
   );
@@ -255,38 +260,18 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 // Callback setelah Pengguna Berhasil Login via Popup/Prompt Google
-async function handleGoogleCredentialResponse(googleResponse) {
+function handleGoogleCredentialResponse(googleResponse) {
   try {
     if (!googleResponse?.credential) {
       throw new Error(GOOGLE_AUTH_CONNECTION_ERROR_MESSAGE);
     }
-    const response = await fetch(`${API_BASE_URL}/auth/google`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id_token: googleResponse.credential }),
-    });
-
-    const result = await response.json().catch(() => null);
-
-    if (!result || typeof result !== "object") {
-      throw new Error(GOOGLE_AUTH_CONNECTION_ERROR_MESSAGE);
-    }
-    if (!response.ok || result.status !== "success") {
-      throw new Error(GOOGLE_AUTH_CONNECTION_ERROR_MESSAGE);
-    }
-
-    const token = result.data?.token || result.token;
-    const user = result.data?.user || result.user;
-
-    if (!token) {
-      throw new Error(GOOGLE_AUTH_CONNECTION_ERROR_MESSAGE);
-    }
-
-    localStorage.setItem("token", token);
-    if (user) {
-      localStorage.setItem("user", JSON.stringify(user));
-    }
-
+    sessionStorage.setItem(
+      GOOGLE_AUTH_HANDOFF_KEY,
+      JSON.stringify({
+        credential: googleResponse.credential,
+        returnTo: "login.html",
+      }),
+    );
     window.location.assign("index.html");
   } catch (error) {
     console.error("Login Google gagal:", error);
