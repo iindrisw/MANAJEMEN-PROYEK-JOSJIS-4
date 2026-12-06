@@ -11,6 +11,23 @@
   transition: transform 160ms ease;
 }
 
+html.is-mobile-layout .recipe-card {
+  height: 146px;
+  border-radius: 16px;
+}
+
+html.is-mobile-layout .recipe-card::before {
+  top: 47px;
+  bottom: 6px;
+}
+
+html.is-mobile-layout .recipe-card h2 {
+  top: 3px;
+  height: 40px;
+  min-height: 40px;
+  width: calc(100% - 8px);
+}
+
 @media (hover: hover) and (pointer: fine) {
   .recipe-card:hover {
     z-index: 1;
