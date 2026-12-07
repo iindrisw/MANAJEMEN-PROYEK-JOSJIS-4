@@ -157,7 +157,8 @@ body {
 }
 
 .form-group input::placeholder {
-  color: rgba(208, 87, 85, 0.4);
+  color: #333333;
+  opacity: 0.4;
 }
 
 .login-container .form-group.error input {

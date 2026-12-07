@@ -949,6 +949,7 @@ export function initInput() {
     const previousRecipe = activeRecipe;
     activeRecipe = { ...activeRecipe, sudah_simpan: isSaved };
     updateRecipeBookmarkState(isSaved);
+    bookmarkSuccessClose.hidden = true;
     bookmarkSuccessMessage.textContent = isSaved
       ? "Menyimpan resep..."
       : "Menghapus resep dari simpanan...";
@@ -1002,6 +1003,7 @@ export function initInput() {
       setDetailFeedback(error.message);
     } finally {
       isBookmarkSubmitting = false;
+      bookmarkSuccessClose.hidden = false;
     }
   }
 
