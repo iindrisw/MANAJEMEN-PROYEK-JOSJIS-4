@@ -70,7 +70,17 @@ function renderCustomGoogleButton(container) {
   const googleButtonTarget = document.createElement("div");
   googleButtonTarget.className = "google-button-target";
   googleButtonTarget.style.cssText =
-    "position:absolute;inset:0;z-index:1;opacity:0.01";
+    "position:absolute;inset:0;z-index:1;opacity:0.01;touch-action:manipulation";
+
+  const setGoogleButtonPressed = (pressed) => {
+    wrapper.classList.toggle("is-pressed", pressed);
+  };
+
+  googleButtonTarget.addEventListener("pointerdown", () => setGoogleButtonPressed(true));
+  googleButtonTarget.addEventListener("pointerup", () => setGoogleButtonPressed(false));
+  googleButtonTarget.addEventListener("pointercancel", () => setGoogleButtonPressed(false));
+  googleButtonTarget.addEventListener("pointerleave", () => setGoogleButtonPressed(false));
+  window.addEventListener("blur", () => setGoogleButtonPressed(false));
 
   button.append(icon, label);
   wrapper.append(button, googleButtonTarget);

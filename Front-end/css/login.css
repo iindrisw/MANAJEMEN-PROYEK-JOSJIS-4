@@ -348,6 +348,16 @@ body {
   transition: background-color 160ms ease;
 }
 
+.custom-google-button-wrapper {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.custom-google-button-wrapper.is-pressed .btn-google-custom,
+.custom-google-button-wrapper:active .btn-google-custom {
+  background-color: #FFFFFF !important;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .custom-google-button-wrapper:hover .btn-google-custom,
   .btn-google-custom:hover {
