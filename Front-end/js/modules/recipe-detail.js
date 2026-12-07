@@ -179,6 +179,27 @@ export function updateRecipeLikeState(isLiked) {
   }
 }
 
+export function updateRecipeBookmarkState(isSaved) {
+  const bookmarkButton = document.querySelector("#detail-bookmark");
+  if (!(bookmarkButton instanceof HTMLButtonElement)) {
+    throw new Error("Tombol simpan resep tidak ditemukan.");
+  }
+
+  bookmarkButton.setAttribute("aria-pressed", String(isSaved));
+  bookmarkButton.setAttribute(
+    "aria-label",
+    isSaved ? "Hapus dari tersimpan" : "Simpan resep",
+  );
+  bookmarkButton.classList.toggle("is-active", isSaved);
+
+  const bookmarkImage = bookmarkButton.querySelector("img");
+  if (bookmarkImage) {
+    bookmarkImage.src = isSaved
+      ? "assets/figma/bookmark-save.svg"
+      : "assets/figma/detail-bookmark.svg";
+  }
+}
+
 export function renderRecipeDetail(
   recipe,
   availableIngredientNames = [],
@@ -279,18 +300,7 @@ export function renderRecipeDetail(
   const isSaved = recipe.sudah_simpan === true;
 
   updateRecipeLikeState(isLiked);
-  bookmarkButton.setAttribute("aria-pressed", String(isSaved));
-  bookmarkButton.setAttribute(
-    "aria-label",
-    isSaved ? "Hapus dari tersimpan" : "Simpan resep",
-  );
-  bookmarkButton.classList.toggle("is-active", isSaved);
-  const bookmarkImage = bookmarkButton.querySelector("img");
-  if (bookmarkImage) {
-    bookmarkImage.src = isSaved
-      ? "assets/figma/bookmark-save.svg"
-      : "assets/figma/detail-bookmark.svg";
-  }
+  updateRecipeBookmarkState(isSaved);
 
   if (!detailScreen.classList.contains("is-loading")) {
     feedback.hidden = true;

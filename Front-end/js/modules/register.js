@@ -72,15 +72,17 @@ function renderCustomGoogleButton(container) {
   googleButtonTarget.style.cssText =
     "position:absolute;inset:0;z-index:1;opacity:0.01;touch-action:manipulation";
 
-  const setGoogleButtonPressed = (pressed) => {
+  const setPressed = (pressed) => {
     wrapper.classList.toggle("is-pressed", pressed);
   };
 
-  googleButtonTarget.addEventListener("pointerdown", () => setGoogleButtonPressed(true));
-  googleButtonTarget.addEventListener("pointerup", () => setGoogleButtonPressed(false));
-  googleButtonTarget.addEventListener("pointercancel", () => setGoogleButtonPressed(false));
-  googleButtonTarget.addEventListener("pointerleave", () => setGoogleButtonPressed(false));
-  window.addEventListener("blur", () => setGoogleButtonPressed(false));
+  wrapper.addEventListener("pointerdown", () => setPressed(true), true);
+  wrapper.addEventListener("touchstart", () => setPressed(true), { passive: true });
+  wrapper.addEventListener("pointerup", () => setPressed(false), true);
+  wrapper.addEventListener("pointercancel", () => setPressed(false), true);
+  wrapper.addEventListener("touchend", () => setPressed(false), { passive: true });
+  wrapper.addEventListener("touchcancel", () => setPressed(false), { passive: true });
+  window.addEventListener("blur", () => setPressed(false));
 
   button.append(icon, label);
   wrapper.append(button, googleButtonTarget);

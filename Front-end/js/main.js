@@ -1,4 +1,4 @@
-import { initInput } from "./modules/input.js?v=20261206-1";
+import { initInput } from "./modules/input.js?v=20261207-4";
 import { initVoice } from "./modules/voice.js";
 import { initHalamanSimpan } from "./modules/halaman-simpan.js?v=20261205-2";
 import { initHumberger } from "./hamburger.js?v=20261205-1";

@@ -1,8 +1,9 @@
 import { createRecipeCard, renderPagination } from "./recipe-view.js";
 import {
   renderRecipeDetail,
+  updateRecipeBookmarkState,
   updateRecipeLikeState,
-} from "./recipe-detail.js";
+} from "./recipe-detail.js?v=20261207-1";
 import { initFilters } from "./filters.js?v=20261205-1";
 import {
   pushViewState,
@@ -765,26 +766,36 @@ export function initInput() {
   }
 
   let isLikeSubmitting = false;
+  let likeRequestRecipeId = null;
+  let queuedLikeTarget = null;
   async function handleLikeAction() {
-    if (!activeRecipe || isLikeSubmitting) {
+    if (!activeRecipe) {
+      return;
+    }
+    const recipeId = String(activeRecipe.id_resep);
+    if (isLikeSubmitting && likeRequestRecipeId !== recipeId) {
       return;
     }
     if (!ensureOnline(detailScreen, detailFeedback)) {
       return;
     }
 
-    isLikeSubmitting = true;
-    const previousRecipe = activeRecipe;
-    const recipeId = String(previousRecipe.id_resep);
     const guestLikeKey = `anonymous-recipe-like-${recipeId}`;
     const previousGuestLike = localStorage.getItem(guestLikeKey);
     const token = localStorage.getItem("token");
     const wasLiked =
-      token || previousGuestLike === null
-        ? previousRecipe.sudah_like === true
-        : previousGuestLike === "true";
+      token
+        ? activeRecipe.sudah_like === true
+        : previousGuestLike === null
+          ? activeRecipe.sudah_like === true
+          : previousGuestLike === "true";
     const isLiked = !wasLiked;
-    const prevCount = Math.max(0, Number(previousRecipe.jumlah_like) || 0);
+    const previousRecipe = {
+      ...activeRecipe,
+      sudah_like: wasLiked,
+      jumlah_like: Math.max(0, Number(activeRecipe.jumlah_like) || 0),
+    };
+    const prevCount = previousRecipe.jumlah_like;
     const optimisticCount = isLiked ? prevCount + 1 : Math.max(0, prevCount - 1);
 
     activeRecipe = {
@@ -799,59 +810,121 @@ export function initInput() {
     updateRecipeCardLikeCount(activeRecipe);
     setDetailFeedback("");
 
+    if (isLikeSubmitting) {
+      queuedLikeTarget = isLiked;
+      return;
+    }
+
+    isLikeSubmitting = true;
+    likeRequestRecipeId = recipeId;
+    let confirmedRecipe = previousRecipe;
+    let confirmedGuestLike = previousGuestLike;
+    let targetLikeState = isLiked;
+
     try {
-      const headers = {};
-      if (token) {
-        headers["Authorization"] = `Bearer ${token}`;
+      while (targetLikeState !== null) {
+        const requestCount =
+          targetLikeState === confirmedRecipe.sudah_like
+            ? confirmedRecipe.jumlah_like
+            : targetLikeState
+              ? confirmedRecipe.jumlah_like + 1
+              : Math.max(0, confirmedRecipe.jumlah_like - 1);
+        const headers = {};
+        if (token) {
+          headers["Authorization"] = `Bearer ${token}`;
+        }
+
+        const response = await fetch(
+          `${API_BASE_URL}/recipes/${recipeId}/like`,
+          {
+            method: targetLikeState ? "POST" : "DELETE",
+            headers,
+          },
+        );
+        const result = await response.json();
+
+        if (!response.ok || result.status === "error") {
+          throw new Error(result.message || "Aksi resep gagal.");
+        }
+
+        const confirmedLiked =
+          typeof result.sudah_like === "boolean"
+            ? result.sudah_like
+            : targetLikeState;
+        const hasServerCount =
+          typeof result.jumlah_like === "number" ||
+          (typeof result.jumlah_like === "string" &&
+            result.jumlah_like.trim() !== "" &&
+            Number.isFinite(Number(result.jumlah_like)));
+        const confirmedCount = hasServerCount
+          ? Math.max(0, Number(result.jumlah_like))
+          : requestCount;
+
+        confirmedRecipe = {
+          ...confirmedRecipe,
+          sudah_like: confirmedLiked,
+          jumlah_like: confirmedCount,
+        };
+        if (!token) {
+          confirmedGuestLike = String(confirmedLiked);
+        }
+
+        const nextTarget = queuedLikeTarget;
+        queuedLikeTarget = null;
+        if (nextTarget !== null && nextTarget !== confirmedLiked) {
+          targetLikeState = nextTarget;
+          const nextCount = nextTarget
+            ? confirmedCount + 1
+            : Math.max(0, confirmedCount - 1);
+          if (!token) {
+            localStorage.setItem(guestLikeKey, String(nextTarget));
+          }
+          if (String(activeRecipe?.id_resep) === recipeId) {
+            activeRecipe = {
+              ...confirmedRecipe,
+              sudah_like: nextTarget,
+              jumlah_like: nextCount,
+            };
+            updateRecipeLikeState(nextTarget);
+            updateRecipeCardLikeCount(activeRecipe);
+          } else {
+            updateRecipeCardLikeCount(confirmedRecipe);
+          }
+          continue;
+        }
+
+        targetLikeState = null;
+        if (String(activeRecipe?.id_resep) === recipeId) {
+          activeRecipe = confirmedRecipe;
+          updateRecipeLikeState(confirmedLiked);
+        }
+        if (!token) {
+          localStorage.setItem(guestLikeKey, String(confirmedLiked));
+        }
+        updateRecipeCardLikeCount(confirmedRecipe);
       }
-
-      const response = await fetch(`${API_BASE_URL}/recipes/${recipeId}/like`, {
-        method: isLiked ? "POST" : "DELETE",
-        headers,
-      });
-      const result = await response.json();
-
-      if (!response.ok || result.status === "error") {
-        throw new Error(result.message || "Aksi resep gagal.");
-      }
-
-      const confirmedLiked =
-        typeof result.sudah_like === "boolean" ? result.sudah_like : isLiked;
-      const hasServerCount =
-        typeof result.jumlah_like === "number" ||
-        (typeof result.jumlah_like === "string" &&
-          result.jumlah_like.trim() !== "" &&
-          Number.isFinite(Number(result.jumlah_like)));
-      const confirmedCount = hasServerCount
-        ? Math.max(0, Number(result.jumlah_like))
-        : optimisticCount;
-
-      activeRecipe = {
-        ...activeRecipe,
-        sudah_like: confirmedLiked,
-        jumlah_like: confirmedCount,
-      };
-      if (!token) {
-        localStorage.setItem(guestLikeKey, String(confirmedLiked));
-      }
-      updateRecipeLikeState(confirmedLiked);
-      updateRecipeCardLikeCount(activeRecipe);
     } catch (error) {
-      activeRecipe = previousRecipe;
+      queuedLikeTarget = null;
+      if (String(activeRecipe?.id_resep) === recipeId) {
+        activeRecipe = confirmedRecipe;
+        updateRecipeLikeState(confirmedRecipe.sudah_like === true);
+      }
       if (!token) {
-        if (previousGuestLike === null) {
+        if (confirmedGuestLike === null) {
           localStorage.removeItem(guestLikeKey);
         } else {
-          localStorage.setItem(guestLikeKey, previousGuestLike);
+          localStorage.setItem(guestLikeKey, confirmedGuestLike);
         }
       }
-      updateRecipeLikeState(previousRecipe.sudah_like === true);
-      updateRecipeCardLikeCount(activeRecipe);
-      setDetailFeedback(
-        getStatusMessage(error, error.message || "Aksi resep gagal."),
-      );
+      updateRecipeCardLikeCount(confirmedRecipe);
+      if (String(activeRecipe?.id_resep) === recipeId) {
+        setDetailFeedback(
+          getStatusMessage(error, error.message || "Aksi resep gagal."),
+        );
+      }
     } finally {
       isLikeSubmitting = false;
+      likeRequestRecipeId = null;
     }
   }
 
@@ -872,6 +945,16 @@ export function initInput() {
 
     isBookmarkSubmitting = true;
     const wasSaved = activeRecipe.sudah_simpan === true;
+    const isSaved = !wasSaved;
+    const previousRecipe = activeRecipe;
+    activeRecipe = { ...activeRecipe, sudah_simpan: isSaved };
+    updateRecipeBookmarkState(isSaved);
+    bookmarkSuccessMessage.textContent = isSaved
+      ? "Menyimpan resep..."
+      : "Menghapus resep dari simpanan...";
+    if (!bookmarkSuccessDialog.open) {
+      bookmarkSuccessDialog.showModal();
+    }
 
     try {
       const response = await fetch(
@@ -884,6 +967,11 @@ export function initInput() {
       const result = await response.json();
       if (!response.ok || result.status === "error") {
         if (response.status === 401) {
+          activeRecipe = previousRecipe;
+          updateRecipeBookmarkState(wasSaved);
+          if (bookmarkSuccessDialog.open) {
+            bookmarkSuccessDialog.close();
+          }
           localStorage.removeItem("token");
           window.dispatchEvent(new Event("recipe:saved-auth-required"));
           return;
@@ -893,14 +981,24 @@ export function initInput() {
 
       activeRecipe = {
         ...activeRecipe,
-        sudah_simpan: result.sudah_simpan === true,
+        sudah_simpan:
+          typeof result.sudah_simpan === "boolean"
+            ? result.sudah_simpan
+            : isSaved,
       };
-      renderRecipeDetail(activeRecipe, activeAvailableIngredients);
+      updateRecipeBookmarkState(activeRecipe.sudah_simpan);
       bookmarkSuccessMessage.textContent = activeRecipe.sudah_simpan
         ? "Resep berhasil disimpan"
         : "Resep dihapus dari daftar simpanan";
-      bookmarkSuccessDialog.showModal();
     } catch (error) {
+      activeRecipe = previousRecipe;
+      updateRecipeBookmarkState(wasSaved);
+      bookmarkSuccessMessage.textContent = isSaved
+        ? "Gagal menyimpan resep."
+        : "Gagal menghapus resep dari simpanan.";
+      if (!bookmarkSuccessDialog.open) {
+        bookmarkSuccessDialog.showModal();
+      }
       setDetailFeedback(error.message);
     } finally {
       isBookmarkSubmitting = false;
