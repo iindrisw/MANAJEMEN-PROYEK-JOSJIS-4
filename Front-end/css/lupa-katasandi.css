@@ -178,12 +178,12 @@ body.is-offline .reset-form {
   color: #333333;
   font-family: var(--font-body);
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 400;
 }
 
 .input-wrapper input::placeholder {
-  color: rgb(208 87 85 / 40%);
-  opacity: 1;
+  color: #333333;
+  opacity: 0.4;
 }
 
 .password-input input[type="password"]::-ms-reveal,

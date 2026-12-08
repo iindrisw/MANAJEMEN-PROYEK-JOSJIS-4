@@ -103,6 +103,7 @@ html.is-restoring-cooking #cooking-mode-screen {
   right: 32px;
   width: 40px;
   height: 34px;
+  touch-action: manipulation;
 }
 
 .detail-like img {
@@ -111,7 +112,7 @@ html.is-restoring-cooking #cooking-mode-screen {
   display: block;
   width: 40px;
   height: 34px;
-  transition: opacity 40ms ease;
+  transition: none;
 }
 
 .detail-like-active {
@@ -134,14 +135,14 @@ html.is-restoring-cooking #cooking-mode-screen {
   .detail-like:hover .detail-like-active {
     opacity: 1;
   }
-}
 
-.detail-like:active .detail-like-default {
-  opacity: 0;
-}
+  .detail-like:active .detail-like-default {
+    opacity: 0;
+  }
 
-.detail-like:active .detail-like-active {
-  opacity: 1;
+  .detail-like:active .detail-like-active {
+    opacity: 1;
+  }
 }
 
 .detail-bookmark {
@@ -153,6 +154,7 @@ html.is-restoring-cooking #cooking-mode-screen {
   border: none;
   outline: none;
   background: transparent;
+  touch-action: manipulation;
 }
 
 .detail-bookmark img {
@@ -162,7 +164,7 @@ html.is-restoring-cooking #cooking-mode-screen {
   border: none;
   object-fit: contain;
   filter: none;
-  transition: opacity 40ms ease;
+  transition: none;
 }
 
 @media (hover: hover) and (pointer: fine) {

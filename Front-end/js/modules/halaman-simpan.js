@@ -255,7 +255,11 @@ export function initHalamanSimpan() {
   }
 
   searchInput.addEventListener("input", () => {
-    currentSearchQuery = searchInput.value.trim().toLocaleLowerCase("id");
+    if (searchInput.value.trim() || !currentSearchQuery) {
+      return;
+    }
+
+    currentSearchQuery = "";
     currentPage = 1;
     renderCurrentPage(true);
   });
@@ -274,7 +278,21 @@ export function initHalamanSimpan() {
   });
   searchForm.addEventListener("submit", (event) => {
     event.preventDefault();
-    if (!currentSearchQuery || getFilteredRecipes().length > 0) {
+    const searchQuery = searchInput.value.trim().toLocaleLowerCase("id");
+    if (!searchQuery) {
+      noResultsMessage.textContent =
+        "Harap masukkan nama resep yang ingin dicari";
+      if (!noResultsDialog.open) {
+        noResultsDialog.showModal();
+      }
+      return;
+    }
+
+    currentSearchQuery = searchQuery;
+    currentPage = 1;
+    renderCurrentPage();
+
+    if (getFilteredRecipes().length > 0) {
       return;
     }
 

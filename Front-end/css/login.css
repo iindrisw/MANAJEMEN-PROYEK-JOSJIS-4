@@ -157,7 +157,8 @@ body {
 }
 
 .form-group input::placeholder {
-  color: rgba(208, 87, 85, 0.4);
+  color: #333333;
+  opacity: 0.4;
 }
 
 .login-container .form-group.error input {
@@ -345,7 +346,19 @@ body {
 
 .btn-google-custom {
   background-color: #FDF4CB;
-  transition: background-color 160ms ease;
+  transition: background-color 0.1ms ease;
+}
+
+.custom-google-button-wrapper {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+.custom-google-button-wrapper.is-pressed .btn-google-custom,
+.custom-google-button-wrapper:active .btn-google-custom,
+.btn-google-custom:active {
+  background-color: #FFFFFF !important;
 }
 
 @media (hover: hover) and (pointer: fine) {
